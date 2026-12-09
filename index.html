@@ -195,7 +195,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-14 antialiased selection:bg-yellow-300 selection:text-slate-900">
+<body class="min-h-screen flex flex-col pt-28 lg:pt-16 pb-14 antialiased selection:bg-yellow-300 selection:text-slate-900">
 
   <!-- Vùng hiển thị thông báo nổi (Toast) -->
   <div id="toast-container" class="fixed bottom-16 right-4 sm:right-5 z-50 max-w-[92vw] sm:max-w-sm pointer-events-none"></div>
@@ -206,8 +206,8 @@
   <!-- Hộp thoại danh sách thành viên nhóm -->
   <div id="members-modal-container"></div>
 
-  <!-- Thanh điều hướng trên cùng -->
-  <header id="app-header" class="sticky top-0 z-30 bg-[#FFFDF7]/95 backdrop-blur-xs border-b-2 border-slate-900"></header>
+  <!-- Thanh điều hướng trên cùng luôn đứng yên khi cuộn -->
+  <header id="app-header" class="fixed top-0 inset-x-0 z-30 bg-[#FFFDF7]/95 backdrop-blur-xs border-b-2 border-slate-900"></header>
 
   <!-- Không gian làm việc chính -->
   <main id="app-main" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5"></main>
@@ -2137,8 +2137,16 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
     // =========================================================================
     // 8. KHỞI TẠO & CẬP NHẬT TOÀN BỘ ỨNG DỤNG
     // =========================================================================
+    function syncFixedHeaderOffset() {
+      const headerEl = document.getElementById('app-header');
+      if (headerEl) {
+        document.body.style.paddingTop = `${headerEl.offsetHeight}px`;
+      }
+    }
+
     function render() {
       renderHeader();
+      syncFixedHeaderOffset();
       renderApiModal();
       renderMembersModal();
 
@@ -2158,8 +2166,14 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
       }
     }
 
+    window.addEventListener('resize', syncFixedHeaderOffset);
+
     window.addEventListener('DOMContentLoaded', () => {
       render();
+      const headerEl = document.getElementById('app-header');
+      if (headerEl && typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(syncFixedHeaderOffset).observe(headerEl);
+      }
     });
   </script>
 </body>
