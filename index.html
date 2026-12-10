@@ -1088,7 +1088,7 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
           : '';
 
       return `
-        <div id="puter-account-wrapper" class="relative shrink-0">
+        <div data-puter-account-wrapper class="relative shrink-0">
           <button
             type="button"
             onclick="handlePuterAccountClick()"
@@ -1152,8 +1152,8 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
           </div>
 
           <!-- Hàng 2: Các tab điều hướng + Nút Thành viên + Avatar tròn góc phải -->
-          <div class="flex items-center justify-between lg:justify-end gap-1.5 overflow-x-auto pb-0.5 lg:pb-0">
-            <div class="flex items-center gap-1.5">
+          <div class="flex items-center justify-between lg:justify-end gap-1.5">
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0">
               ${tabs
                 .map((t) => {
                   const isActive = state.activeTab === t.id;
@@ -2192,7 +2192,7 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
     }
 
     document.addEventListener('click', (event) => {
-      if (state.showAccountMenu && !event.target.closest('#puter-account-wrapper')) {
+      if (state.showAccountMenu && !event.target.closest('[data-puter-account-wrapper]')) {
         state.showAccountMenu = false;
         renderHeader();
         if (window.lucide) window.lucide.createIcons();
