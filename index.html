@@ -270,6 +270,7 @@
     // =========================================================================
     const PUTER_PRIMARY_MODEL = 'gpt-6.2-sol';
     const PUTER_FALLBACK_MODEL = 'gpt-6-luna';
+    const GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScv-3_2z_sH4yuBSQTLdD0XY51qMHFSYnq19FAMNSIm87_uaQ/viewform?usp=publish-editor';
 
     const SAMPLE_DATA = {
       topic: 'Phân tích tác động của Trí tuệ nhân tạo tạo sinh (Generative AI) đến năng suất và yêu cầu kỹ năng của sinh viên khối ngành Kinh tế - Quản trị tại Việt Nam giai đoạn 2023–2025.',
@@ -508,7 +509,6 @@
       document.body.removeChild(ta);
     }
 
-    // Tự động căn chỉnh khoảng trống phía trên theo chiều cao thực tế của thanh header cố định
     function syncFixedHeaderOffset() {
       const headerEl = document.getElementById('app-header');
       const footerEl = document.getElementById('app-footer');
@@ -843,65 +843,55 @@ BẮT BUỘC TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON HỢP LỆ (không
       state.searchingFlagId = flagKey;
       render();
 
-      const prompt = `Hãy tìm kiếm thông tin thực tế để kiểm chứng tính xác thực của tuyên bố/số liệu sau trong bối cảnh học thuật tại Việt Nam hoặc quốc tế. Trả lời ngắn gọn trong 3 câu tiếng Việt: (1) Tuyên bố này có chính xác hay có dấu hiệu sai lệch/bịa đặt không? (2) Gợi ý báo cáo/nguồn uy tín thực tế liên quan để sinh viên tự tra cứu.\n\nTrích đoạn cần kiểm chứng: "${excerpt}"`;
+      const prompt = `Hãy kiểm chứng tính xác thực thực tế của trích đoạn sau trong bối cảnh nghiên cứu học thuật tại Việt Nam và quốc tế. Trả lời ngắn gọn trong 3 ý rõ ràng:
+1. Nhận định độ tin cậy (số liệu này có thật hay có dấu hiệu sai lệch/bịa đặt?).
+2. Bối cảnh thực tế liên quan đến chủ đề này.
+3. Gợi ý tên báo cáo, tổ chức hoặc từ khóa uy tín (Google Scholar, Tổng cục Thống kê, UNESCO, World Bank...) để sinh viên tự tra cứu.
+
+Trích đoạn cần kiểm chứng: "${excerpt}"`;
 
       try {
-        let text = '';
+        let hintText = '';
         try {
-          const respWithSearch = await puter.ai.chat(prompt, {
-            model: PUTER_FALLBACK_MODEL,
+          const res = await puter.ai.chat(prompt, {
+            model: `openai/${PUTER_FALLBACK_MODEL}`,
             tools: [{ type: 'web_search' }]
           });
-          text = extractPuterResponseText(respWithSearch);
-        } catch (searchErr) {
-          text = await callPuterChatWithFallback(prompt, { model: state.selectedModel });
+          hintText = extractPuterResponseText(res);
+        } catch (webSearchErr) {
+          hintText = await callPuterChatWithFallback(prompt, {
+            model: PUTER_FALLBACK_MODEL,
+            temperature: 0.2
+          });
         }
 
-        if (!text) text = 'Không tìm thấy dữ liệu đối chiếu trực tiếp.';
-
-        if (!state.verifiedFlags[flagKey]) {
-          state.verifiedFlags[flagKey] = { verified: false, sourceNote: '', searchHint: '' };
+        if (!hintText) {
+          hintText = 'Chưa tìm thấy nguồn đối chiếu tự động. Bạn hãy thử tìm trên Google Scholar hoặc trang thống kê chính thức.';
         }
-        state.verifiedFlags[flagKey].searchHint = text;
-        showToast('info', 'Đã cập nhật gợi ý đối chiếu từ Puter AI!');
-      } catch (e) {
-        showToast('error', 'Không thể tra cứu tự động lúc này. Bạn hãy kiểm tra trên Google Scholar nhé.');
+
+        if (state.verifiedFlags[flagKey]) {
+          state.verifiedFlags[flagKey].searchHint = hintText;
+        }
+        showToast('info', 'Đã cập nhật gợi ý đối chiếu từ Puter AI.');
+      } catch (error) {
+        showToast('error', 'Không thể tra cứu tự động lúc này. Bạn hãy kiểm tra trực tiếp trên Google Scholar.');
       } finally {
         state.searchingFlagId = null;
         render();
       }
     }
 
+    function handleSearchGroundingByIndex(idx) {
+      const flag = state.analysisResult && state.analysisResult.verificationFlags && state.analysisResult.verificationFlags[idx];
+      if (!flag) return;
+      const key = flag.id || `flag-${idx}`;
+      handleSearchGroundingForFlag(key, flag.excerpt || '');
+    }
+
     // =========================================================================
     // 6. CÁC THAO TÁC TƯƠNG TÁC HUMAN-IN-THE-LOOP CỦA SINH VIÊN
     // =========================================================================
-    function setActiveTab(tab) {
-      state.activeTab = tab;
-      render();
-    }
-
-    function setCurrentStep(step) {
-      if (step > 0 && !state.analysisResult) {
-        showToast('info', 'Bạn hãy bấm "Soi Bài & Kiểm Chứng Ngay!" trước nhé!');
-        return;
-      }
-      state.currentStep = step;
-      render();
-    }
-
-    function openMembersModal() {
-      state.showMembersModal = true;
-      renderMembersModal();
-      if (window.lucide) window.lucide.createIcons();
-    }
-
-    function closeMembersModal() {
-      state.showMembersModal = false;
-      renderMembersModal();
-    }
-
     function handleLoadSample() {
-      if (state.isAnalyzing) return;
       state.topic = SAMPLE_DATA.topic;
       state.rubric = SAMPLE_DATA.rubric;
       state.originalDraft = SAMPLE_DATA.draft;
@@ -909,80 +899,58 @@ BẮT BUỘC TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON HỢP LỆ (không
       state.analysisResult = null;
       state.currentStep = 0;
       render();
-      showToast('info', 'Đã nạp bài tiểu luận mẫu có sẵn các lỗi điển hình!');
+      showToast('info', 'Đã nạp bài tiểu luận mẫu có sẵn các lỗi để bạn thử nghiệm!');
     }
 
-    function toggleRubricCheck(idx) {
-      state.rubricChecks[idx] = !state.rubricChecks[idx];
-      render();
-    }
-
-    function updateFlagNote(flagKey, val) {
-      if (!state.verifiedFlags[flagKey]) {
-        state.verifiedFlags[flagKey] = { verified: false, sourceNote: '', searchHint: '' };
-      }
-      state.verifiedFlags[flagKey].sourceNote = val;
-    }
-
-    function toggleFlagVerified(flagKey) {
-      if (!state.verifiedFlags[flagKey]) {
-        state.verifiedFlags[flagKey] = { verified: false, sourceNote: '', searchHint: '' };
-      }
-      const item = state.verifiedFlags[flagKey];
-      if (!item.verified && !item.sourceNote.trim()) {
-        showToast('info', 'Hãy nhập nguồn xác thực (DOI/URL) hoặc ghi chú hướng xử lý trước khi đánh dấu xong!');
-        return;
-      }
-      item.verified = !item.verified;
-      render();
-    }
-
-    function applyToneSuggestion(idx) {
+    function handleApplyToneRefinement(idx) {
       const item = state.analysisResult && state.analysisResult.toneRefinements && state.analysisResult.toneRefinements[idx];
       if (!item) return;
 
-      const rawOrig = item.originalPhrase.replace(/^[“"]|[”"]$/g, '').trim();
-      const rawAlt = item.academicAlternative.replace(/^[“"]|[”"]$/g, '').trim();
+      const orig = item.originalPhrase || '';
+      const alt = item.academicAlternative || '';
 
-      if (state.editedDraft.includes(rawOrig)) {
-        state.editedDraft = state.editedDraft.replace(rawOrig, rawAlt);
+      if (orig && state.editedDraft.includes(orig)) {
+        state.editedDraft = state.editedDraft.replace(orig, alt);
         state.appliedToneIndexes[idx] = true;
         const words = state.editedDraft.trim() ? state.editedDraft.trim().split(/\s+/).length : 0;
         state.revisionHistory.push({
           timestamp: new Date().toLocaleTimeString('vi-VN'),
-          action: `Nâng cấp thuật ngữ: "${rawOrig}" → "${rawAlt}"`,
+          action: `Nâng cấp thuật ngữ: "${orig}" → "${alt}"`,
           wordCount: words
         });
         render();
-        showToast('success', 'Đã thay thế cụm từ học thuật vào bài viết!');
+        showToast('success', 'Đã áp dụng thuật ngữ học thuật vào bài viết!');
       } else {
-        copyTextSafe(rawAlt, `tone-${idx}`, 'Không tìm thấy nguyên văn cụm cũ (có thể bạn đã sửa). Đã chép cụm từ gợi ý!');
+        copyTextSafe(alt, `tone-${idx}`, `Đã chép "${alt}" — bạn hãy dán vào vị trí phù hợp!`);
       }
     }
 
-    function saveRevisionSnapshot() {
+    function handleSaveRevisionSnapshot() {
       const words = state.editedDraft.trim() ? state.editedDraft.trim().split(/\s+/).length : 0;
       if (state.editedDraft.trim() === state.originalDraft.trim()) {
-        showToast('info', 'Bài viết chưa có thay đổi so với bản gốc. Hãy chỉnh sửa trước khi lưu vết nhé!');
+        showToast('info', 'Bài viết chưa thay đổi so với bản nháp gốc. Hãy chỉnh sửa rồi lưu vết nhé!');
         return;
       }
+
       state.revisionHistory.push({
         timestamp: new Date().toLocaleTimeString('vi-VN'),
         action: `Sinh viên tự biên tập & cập nhật nội dung (${words} từ)`,
         wordCount: words
       });
       render();
-      showToast('success', 'Đã lưu phiên bản chỉnh sửa vào Nhật ký Liêm chính!');
+      showToast('success', 'Đã ghi nhận phiên bản chỉnh sửa vào Nhật ký Liêm chính!');
     }
 
     function getProgressStats() {
       if (!state.analysisResult) {
         return { rubricDone: 0, rubricTotal: 0, flagsDone: 0, flagsTotal: 0, hasEdited: false };
       }
-      const rubricTotal = (state.analysisResult.rubricBreakdown && state.analysisResult.rubricBreakdown.length) || 0;
+      const rubricTotal = (state.analysisResult.rubricBreakdown || []).length;
       const rubricDone = Object.values(state.rubricChecks).filter(Boolean).length;
-      const flagsTotal = (state.analysisResult.verificationFlags && state.analysisResult.verificationFlags.length) || 0;
-      const flagsDone = Object.values(state.verifiedFlags).filter((f) => f && f.verified).length;
+
+      const flagsTotal = (state.analysisResult.verificationFlags || []).length;
+      const flagsDone = Object.values(state.verifiedFlags).filter((item) => item && item.verified).length;
+
       const hasEdited = state.editedDraft.trim() !== state.originalDraft.trim();
       return { rubricDone, rubricTotal, flagsDone, flagsTotal, hasEdited };
     }
@@ -1008,7 +976,7 @@ BẮT BUỘC TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON HỢP LỆ (không
 
       return `====================================================================
 PHỤ LỤC MINH BẠCH SỬ DỤNG AI & KIỂM CHỨNG LIÊM CHÍNH HỌC THUẬT
-(Tạo bởi ScholarVerify AI - Nhóm 27 USSH - Quy trình Human-in-the-Loop)
+(Tạo tự động bởi Hệ thống ScholarVerify AI - Nhóm 27 USSH)
 ====================================================================
 Sinh viên thực hiện: ${state.studentName} | MSSV: ${state.studentId}
 Ngày xuất báo cáo: ${dateStr}
@@ -1036,263 +1004,317 @@ ${state.editedDraft}
 Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác của số liệu, trích dẫn và nội dung học thuật cuối cùng.`;
     }
 
-    function downloadIntegrityReport() {
+    function downloadIntegrityReportFile() {
       const content = generateIntegrityReport();
+      if (!content) return;
       const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Phu_Luc_Liem_Chinh_AI_${state.studentId || 'SinhVien'}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `PhuLuc_LiemChinhAI_${state.studentId || 'SinhVien'}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showToast('success', 'Đã tải xuống tệp Phụ lục Minh bạch AI (.txt)!');
+      showToast('success', 'Đã tải xuống tệp Phụ lục Minh bạch Sử dụng AI (.txt)!');
     }
 
     // =========================================================================
-    // 7. CÁC HÀM RENDER GIAO DIỆN HOẠT HÌNH
+    // 7. VẼ GIAO DIỆN HOẠT HÌNH & LINH VẬT CÚ MÈO TÍM ĐỘI MŨ CỬ NHÂN
     // =========================================================================
+    function getPurpleGraduationOwlSvg() {
+      return `
+        <svg viewBox="0 0 88 84" class="w-10 h-10 sm:w-12 sm:h-12 mascot-float shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Thân Cú Mèo màu tím -->
+          <rect x="18" y="24" width="52" height="52" rx="25" fill="#9333ea" stroke="#1e293b" stroke-width="3.5"/>
+          <!-- Bụng màu tím nhạt -->
+          <path d="M29 53C29 44.7157 35.7157 38 44 38C52.2843 38 59 44.7157 59 53V69C59 71.7614 56.7614 74 54 74H34C31.2386 74 29 71.7614 29 69V53Z" fill="#f3e8ff" stroke="#1e293b" stroke-width="2.5"/>
+          <!-- Vảy lông bụng -->
+          <path d="M38 53Q41 56 44 53Q47 56 50 53" stroke="#7e22ce" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M36 61Q40 64 44 61Q48 64 52 61" stroke="#7e22ce" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Cánh trái & phải -->
+          <path d="M18 44C11 47 10 58 17 63" fill="#7e22ce" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+          <path d="M70 44C77 47 78 58 71 63" fill="#7e22ce" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+          <!-- Mắt kính tròn tri thức -->
+          <circle cx="34" cy="40" r="10.5" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+          <circle cx="54" cy="40" r="10.5" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+          <line x1="44.5" y1="40" x2="43.5" y2="40" stroke="#1e293b" stroke-width="3.5"/>
+          <!-- Con ngươi lấp lánh -->
+          <circle cx="35" cy="40" r="4.2" fill="#1e293b"/>
+          <circle cx="53" cy="40" r="4.2" fill="#1e293b"/>
+          <circle cx="36.5" cy="38.2" r="1.6" fill="#ffffff"/>
+          <circle cx="54.5" cy="38.2" r="1.6" fill="#ffffff"/>
+          <!-- Mỏ vàng -->
+          <polygon points="44,44 39.5,50 48.5,50" fill="#fbbf24" stroke="#1e293b" stroke-width="2.4" stroke-linejoin="round"/>
+          <!-- Mũ cử nhân trên đầu -->
+          <polygon points="44,4 74,16 44,27 14,16" fill="#1e293b" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M27 21V27C27 27 35 31 44 31C53 31 61 27 61 27V21" fill="#334155" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Dây tua vàng mũ cử nhân -->
+          <path d="M44 16L67 22V33" stroke="#facc15" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="67" cy="34" r="3.2" fill="#facc15" stroke="#1e293b" stroke-width="1.8"/>
+          <!-- Chân vàng -->
+          <path d="M34 76V80M31 79H37" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+          <path d="M54 76V80M51 79H57" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function renderAccountAvatarCircle() {
+      const user = state.puterUser;
+      const avatarUrl = getPuterAvatarUrl(user);
+      const displayName = user ? (user.username || user.email || 'User') : 'Chưa đăng nhập Puter';
+      const initial = displayName ? String(displayName).trim().charAt(0).toUpperCase() : 'G';
+
+      return `
+        <button
+          type="button"
+          onclick="handlePuterAccountClick()"
+          title="${escapeHtml(user ? `Tài khoản: ${displayName}` : 'Bấm để đăng nhập tài khoản Google / Puter')}"
+          class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full border-[2.5px] border-slate-900 bg-white shadow-[2.5px_2.5px_0px_#1e293b] hover:-translate-y-0.5 transition-transform overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
+        >
+          ${
+            avatarUrl
+              ? `<img src="${escapeHtml(avatarUrl)}" alt="Avatar" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                 <span style="display:none;" class="w-full h-full bg-purple-200 text-purple-950 font-cartoon font-extrabold text-sm sm:text-base items-center justify-center">${escapeHtml(initial)}</span>`
+              : user
+              ? `<span class="w-full h-full bg-emerald-200 text-slate-900 font-cartoon font-extrabold text-sm sm:text-base flex items-center justify-center">${escapeHtml(initial)}</span>`
+              : `<i data-lucide="user" class="w-4 h-4 sm:w-5 sm:h-5 text-slate-700"></i>`
+          }
+          <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border border-slate-900 ${
+            user ? 'bg-emerald-400' : 'bg-amber-400'
+          }"></span>
+        </button>
+      `;
+    }
+
     function renderHeader() {
       const headerEl = document.getElementById('app-header');
       if (!headerEl) return;
 
-      const tabs = [
-        { id: 'workspace', label: 'Không gian 3 Bước', icon: 'layers', color: 'bg-yellow-300' },
-        { id: 'prompts', label: 'Kho Prompt', icon: 'terminal', color: 'bg-sky-300' },
-        { id: 'evaluation', label: 'Đo lường A/B', icon: 'bar-chart-3', color: 'bg-emerald-300' }
+      const navItems = [
+        { id: 'workspace', label: 'Soi & Kiểm chứng', icon: 'wand-2' },
+        { id: 'prompts', label: 'Kho Prompt', icon: 'scroll-text' },
+        { id: 'evaluation', label: 'Đo lường A/B', icon: 'bar-chart-3' }
       ];
 
-      const userAvatar = getPuterAvatarUrl(state.puterUser);
-      const userDisplayName =
-        (state.puterUser && (state.puterUser.username || state.puterUser.email)) || 'Chưa đăng nhập Puter / Google';
-      const userInitial = (userDisplayName || 'U').trim().charAt(0).toUpperCase();
-
       headerEl.innerHTML = `
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col lg:flex-row items-center justify-between gap-2.5 sm:gap-3">
-          <!-- Logo USSH, Cú mèo tím đội mũ cử nhân & Tên thương hiệu viết tay -->
-          <div class="flex items-center justify-between lg:justify-start w-full lg:w-auto gap-2.5 sm:gap-3">
-            <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-              <!-- Khung Logo cùng thư mục gốc (tự động nhận ảnh logo.jpg) -->
-              <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white border-2 border-slate-900 shadow-[2.5px_2.5px_0px_#1e293b] overflow-hidden shrink-0 flex items-center justify-center" title="Logo đơn vị (logo.jpg)">
-                <img
-                  src="logo.jpg"
-                  alt="Logo Nhóm 27 USSH"
-                  onerror="this.onerror=null; this.src='https://placehold.co/96x96/f3e8ff/581c87?text=USSH';"
-                  class="w-full h-full object-cover"
-                />
+        <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <!-- Cụm trái: Logo USSH (logo.jpg) -> Cú Mèo Tím đội mũ cử nhân -> Tiêu đề viết tay -->
+          <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+            <!-- Khung Logo USSH ngoài cùng bên trái (tự nhận ảnh logo.jpg cùng thư mục gốc) -->
+            <div
+              title="Logo đơn vị (tự động nhận tệp logo.jpg cùng thư mục gốc)"
+              class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl border-[2.5px] border-slate-900 bg-white shadow-[2.5px_2.5px_0px_#1e293b] overflow-hidden flex items-center justify-center shrink-0"
+            >
+              <img
+                src="logo.jpg"
+                alt="Logo USSH"
+                class="w-full h-full object-cover"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center bg-sky-100 text-slate-900 px-0.5 text-center leading-none">
+                <span class="font-cartoon font-extrabold text-[10px] sm:text-xs text-indigo-800">USSH</span>
+                <span class="text-[8px] font-extrabold text-slate-500 mt-0.5">logo.jpg</span>
               </div>
+            </div>
 
-              <!-- Linh vật Cú Mèo màu tím đội mũ cử nhân -->
-              <div class="mascot-float w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-purple-200 border-2 border-slate-900 shadow-[2.5px_2.5px_0px_#1e293b] flex items-center justify-center shrink-0 select-none overflow-hidden" title="Cú Mèo Học Thuật">
-                <svg viewBox="0 0 64 64" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <!-- Mũ cử nhân -->
-                  <polygon points="32,4 54,13 32,21 10,13" fill="#1e293b" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
-                  <rect x="21" y="15" width="22" height="5" rx="2" fill="#334155" stroke="#0f172a" stroke-width="1.8"/>
-                  <path d="M50 14.5V24" stroke="#facc15" stroke-width="2.4" stroke-linecap="round"/>
-                  <circle cx="50" cy="25.5" r="2.2" fill="#facc15" stroke="#0f172a" stroke-width="1.2"/>
-                  <!-- Tai cú màu tím -->
-                  <path d="M17 23L13 17L22 20Z" fill="#7e22ce" stroke="#1e293b" stroke-width="1.8" stroke-linejoin="round"/>
-                  <path d="M47 23L51 17L42 20Z" fill="#7e22ce" stroke="#1e293b" stroke-width="1.8" stroke-linejoin="round"/>
-                  <!-- Thân cú mèo màu tím -->
-                  <ellipse cx="32" cy="40" rx="18" ry="18" fill="#9333ea" stroke="#1e293b" stroke-width="2.2"/>
-                  <!-- Bụng cú tím nhạt -->
-                  <ellipse cx="32" cy="45" rx="11" ry="10.5" fill="#e9d5ff" stroke="#1e293b" stroke-width="1.8"/>
-                  <!-- Cánh cú -->
-                  <path d="M14 34C10 38 11 46 16 49" fill="#7e22ce" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
-                  <path d="M50 34C54 38 53 46 48 49" fill="#7e22ce" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
-                  <!-- Mắt to tròn -->
-                  <circle cx="25" cy="32" r="6.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
-                  <circle cx="39" cy="32" r="6.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
-                  <circle cx="25.8" cy="32" r="3" fill="#0f172a"/>
-                  <circle cx="38.2" cy="32" r="3" fill="#0f172a"/>
-                  <circle cx="26.8" cy="30.8" r="1.1" fill="#ffffff"/>
-                  <circle cx="39.2" cy="30.8" r="1.1" fill="#ffffff"/>
-                  <!-- Mỏ cú -->
-                  <polygon points="29,36.5 35,36.5 32,41.5" fill="#f59e0b" stroke="#1e293b" stroke-width="1.6" stroke-linejoin="round"/>
-                  <!-- Chân cú -->
-                  <path d="M25 57.5V60M28 57.5V60M36 57.5V60M39 57.5V60" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
-                </svg>
-              </div>
+            <!-- Cú Mèo Tím đội mũ cử nhân đứng bên phải logo -->
+            ${getPurpleGraduationOwlSvg()}
 
-              <!-- Tên ứng dụng & Dòng giới thiệu nhóm (Font viết tay) -->
-              <div class="min-w-0">
-                <h1 class="font-handwriting text-lg sm:text-[22px] font-bold tracking-wide text-slate-900 leading-none truncate">
-                  ScholarVerify AI
-                </h1>
-                <p class="font-handwriting text-xs sm:text-[13px] font-bold text-purple-800 mt-1 truncate">
-                  Sản phẩm của nhóm 27 - USSH
-                </p>
-              </div>
+            <!-- Tiêu đề & Dòng mô tả viết tay -->
+            <div class="min-w-0 leading-tight pl-0.5">
+              <h1 class="font-handwriting text-lg sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
+                ScholarVerify AI
+              </h1>
+              <p class="font-handwriting text-xs sm:text-sm font-semibold text-purple-900 truncate">
+                Sản phẩm của nhóm 27 - USSH
+              </p>
             </div>
           </div>
 
-          <!-- Điều hướng 3 phân hệ + Nút Thành viên + Huy hiệu Puter AI + Ô tròn Avatar Google/Puter ở góc phải -->
-          <div class="flex flex-wrap items-center justify-center lg:justify-end gap-1.5 sm:gap-2 w-full lg:w-auto">
-            <nav class="flex flex-wrap items-center justify-center gap-1.5">
-              ${tabs
-                .map((t) => {
-                  const isActive = state.activeTab === t.id;
+          <!-- Cụm phải: Menu điều hướng + Nút Thành viên + Ô tròn ảnh tài khoản Google/Puter -->
+          <div class="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto justify-between md:justify-end">
+            <nav class="flex items-center gap-1 sm:gap-1.5 bg-white p-1 rounded-xl border-[2.5px] border-slate-900 shadow-[2px_2px_0px_#1e293b] overflow-x-auto">
+              ${navItems
+                .map((item) => {
+                  const active = state.activeTab === item.id;
                   return `
                     <button
                       type="button"
-                      onclick="setActiveTab('${t.id}')"
-                      class="cartoon-btn px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-extrabold flex items-center gap-1 sm:gap-1.5 cursor-pointer ${
-                        isActive ? `${t.color} text-slate-900` : 'bg-white text-slate-700 hover:bg-slate-50'
+                      onclick="state.activeTab = '${item.id}'; render();"
+                      class="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer ${
+                        active
+                          ? 'bg-yellow-300 text-slate-900 border-2 border-slate-900 shadow-[1.5px_1.5px_0px_#1e293b]'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-amber-50'
                       }"
                     >
-                      <i data-lucide="${t.icon}" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                      <span>${t.label}</span>
+                      <i data-lucide="${item.icon}" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                      <span>${item.label}</span>
                     </button>
                   `;
                 })
                 .join('')}
             </nav>
 
-            <button
-              type="button"
-              onclick="openMembersModal()"
-              class="cartoon-btn px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-extrabold bg-purple-200 hover:bg-purple-300 text-slate-900 flex items-center gap-1 sm:gap-1.5 cursor-pointer"
-            >
-              <i data-lucide="users" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-              <span>Thành viên</span>
-            </button>
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="state.showMembersModal = true; render();"
+                class="cartoon-btn px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-extrabold flex items-center gap-1 bg-purple-200 hover:bg-purple-300 text-slate-900 shrink-0 cursor-pointer"
+              >
+                <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                <span>Thành viên</span>
+              </button>
 
-            <span
-              title="Sử dụng Puter.js miễn phí không giới hạn, không cần API Key"
-              class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-emerald-200 border-2 border-slate-900 shadow-[2px_2px_0px_#1e293b] text-[11px] sm:text-xs font-extrabold text-slate-900 flex items-center gap-1.5 select-none"
-            >
-              <span class="w-2 h-2 rounded-full bg-emerald-500 border border-slate-900"></span>
-              <span>Puter AI Free</span>
-            </span>
-
-            <!-- Ô hình tròn ở góc phải hiển thị ảnh tài khoản Google / Puter -->
-            <button
-              type="button"
-              onclick="handlePuterAccountClick()"
-              title="${escapeHtml(userDisplayName)}"
-              class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 border-slate-900 shadow-[2px_2px_0px_#1e293b] bg-white hover:bg-purple-100 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer transition-transform hover:-translate-y-0.5"
-            >
-              ${
-                state.puterUser
-                  ? userAvatar
-                    ? `<img src="${escapeHtml(userAvatar)}" alt="Avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover" /><span style="display:none" class="w-full h-full bg-purple-300 text-slate-900 font-cartoon text-sm font-extrabold items-center justify-center">${escapeHtml(userInitial)}</span>`
-                    : `<span class="w-full h-full bg-purple-300 text-slate-900 font-cartoon text-sm font-extrabold flex items-center justify-center">${escapeHtml(userInitial)}</span>`
-                  : `<i data-lucide="user" class="w-4 h-4 sm:w-5 sm:h-5 text-slate-700"></i>`
-              }
-            </button>
+              ${renderAccountAvatarCircle()}
+            </div>
           </div>
         </div>
       `;
     }
 
     function renderMembersModal() {
-      const modalContainer = document.getElementById('members-modal-container');
-      if (!modalContainer) return;
+      const container = document.getElementById('members-modal-container');
+      if (!container) return;
 
       if (!state.showMembersModal) {
-        modalContainer.innerHTML = '';
+        container.innerHTML = '';
         return;
       }
 
-      modalContainer.innerHTML = `
-        <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeMembersModal()">
-          <div class="cartoon-card w-full max-w-sm bg-white p-5 space-y-4 animate-pop">
-            <div class="flex items-center justify-between border-b-2 border-slate-900 pb-3">
-              <div class="flex items-center gap-2">
-                <span class="w-9 h-9 rounded-xl bg-purple-200 border-2 border-slate-900 flex items-center justify-center">
-                  <i data-lucide="users" class="w-5 h-5 text-slate-900"></i>
-                </span>
+      const members = [
+        { name: 'Nguyễn Văn Toàn', role: 'Developer', isLead: true },
+        { name: 'Nguyễn Lê Thu Trang', role: 'Thành viên Nhóm 27', isLead: false },
+        { name: 'Nguyễn Song Thư', role: 'Thành viên Nhóm 27', isLead: false },
+        { name: 'Trần Anh Thư', role: 'Thành viên Nhóm 27', isLead: false },
+        { name: 'Nguyễn Hoàng Thương', role: 'Thành viên Nhóm 27', isLead: false }
+      ];
+
+      container.innerHTML = `
+        <div
+          class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4"
+          onclick="if (event.target === this) { state.showMembersModal = false; render(); }"
+        >
+          <div class="cartoon-card w-full max-w-md p-5 sm:p-6 space-y-4 animate-pop">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-purple-200 border-2 border-slate-900 flex items-center justify-center">
+                  <i data-lucide="users" class="w-5 h-5 text-purple-900"></i>
+                </div>
                 <div>
-                  <h3 class="text-lg font-extrabold text-slate-900 leading-none">Thành viên Nhóm 27</h3>
-                  <p class="text-[11px] font-bold text-purple-800 mt-0.5">USSH - Đại học Khoa học Xã hội & Nhân văn</p>
+                  <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Thành viên Nhóm 27</h3>
+                  <p class="font-handwriting text-xs sm:text-sm font-semibold text-purple-800">USSH • ScholarVerify AI</p>
                 </div>
               </div>
-              <button type="button" onclick="closeMembersModal()" class="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">
-                <i data-lucide="x" class="w-5 h-5"></i>
-              </button>
-            </div>
-
-            <div class="cartoon-card-sm bg-purple-50 p-3.5 flex items-center gap-3">
-              <div class="w-11 h-11 rounded-full bg-purple-300 border-2 border-slate-900 flex items-center justify-center shrink-0 font-cartoon text-lg font-extrabold text-slate-900">
-                NVT
-              </div>
-              <div class="min-w-0">
-                <p class="text-sm sm:text-base font-extrabold text-slate-900 truncate">
-                  Nguyễn Văn Toàn : Developer
-                </p>
-                <span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-yellow-300 border border-slate-900 text-[11px] font-extrabold text-slate-900">
-                  Nhóm 27 - USSH
-                </span>
-              </div>
-            </div>
-
-            <div class="flex justify-end">
               <button
                 type="button"
-                onclick="closeMembersModal()"
-                class="cartoon-btn bg-yellow-300 hover:bg-yellow-400 px-4 py-2 text-xs sm:text-sm font-extrabold text-slate-900 cursor-pointer"
+                onclick="state.showMembersModal = false; render();"
+                class="cartoon-btn bg-slate-100 hover:bg-slate-200 p-1.5 cursor-pointer"
               >
-                Đóng
+                <i data-lucide="x" class="w-4 h-4"></i>
               </button>
             </div>
+
+            <div class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-0.5">
+              ${members
+                .map(
+                  (m) => `
+                  <div class="cartoon-card-sm ${
+                    m.isLead ? 'bg-amber-50' : 'bg-white'
+                  } p-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-10 h-10 rounded-xl ${
+                        m.isLead ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-900'
+                      } border-2 border-slate-900 flex items-center justify-center font-cartoon font-extrabold text-base shrink-0">
+                        ${m.isLead ? 'NVT' : m.name.trim().split(/\s+/).pop().charAt(0)}
+                      </div>
+                      <div class="min-w-0">
+                        <p class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${escapeHtml(m.name)}</p>
+                        <p class="text-xs font-bold text-purple-800">${escapeHtml(m.role)}</p>
+                      </div>
+                    </div>
+                    ${
+                      m.isLead
+                        ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-200 border-2 border-slate-900 text-[11px] font-extrabold shrink-0">Dev</span>`
+                        : ''
+                    }
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+
+            <button
+              type="button"
+              onclick="state.showMembersModal = false; render();"
+              class="cartoon-btn w-full py-2.5 bg-yellow-300 hover:bg-yellow-400 text-sm font-extrabold cursor-pointer"
+            >
+              Đóng
+            </button>
           </div>
         </div>
       `;
     }
 
-    function renderStepBar() {
+    function renderWorkspaceTab() {
       const stats = getProgressStats();
+
       const steps = [
-        { num: 0, title: '0. Nhập bài', sub: 'Đề bài & Bản nháp', activeBg: 'bg-yellow-300', icon: 'pencil' },
         {
-          num: 1,
-          title: '1. Soi Rubric',
-          sub: state.analysisResult ? `${stats.rubricDone}/${stats.rubricTotal} tiêu chí` : 'Chống lệch đề',
-          activeBg: 'bg-emerald-300',
+          step: 0,
+          label: 'Nhập bài & Chẩn đoán',
+          sub: 'Đề bài + Bản nháp',
+          color: 'bg-yellow-300',
+          icon: 'pencil'
+        },
+        {
+          step: 1,
+          label: 'Bước 1: Soi Rubric',
+          sub: state.analysisResult ? `Xong ${stats.rubricDone}/${stats.rubricTotal} tiêu chí` : 'Chống lệch đề',
+          color: 'bg-emerald-300',
           icon: 'clipboard-check'
         },
         {
-          num: 2,
-          title: '2. Bảng Cờ',
-          sub: state.analysisResult ? `${stats.flagsDone}/${stats.flagsTotal} nguồn xong` : 'Bắt lỗi số liệu',
-          activeBg: 'bg-rose-300',
+          step: 2,
+          label: 'Bước 2: Bắt lỗi nguồn',
+          sub: state.analysisResult ? `Xong ${stats.flagsDone}/${stats.flagsTotal} cờ` : 'Chống bịa số liệu',
+          color: 'bg-rose-300',
           icon: 'flag'
         },
         {
-          num: 3,
-          title: '3. Tự sửa & Xuất',
-          sub: stats.hasEdited ? 'Đã biên tập' : 'Nâng văn phong',
-          activeBg: 'bg-sky-300',
-          icon: 'sparkles'
+          step: 3,
+          label: 'Bước 3: Hoàn thiện',
+          sub: stats.hasEdited ? 'Đã tự biên tập ✓' : 'Nâng văn phong',
+          color: 'bg-sky-300',
+          icon: 'award'
         }
       ];
 
-      return `
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 mb-3 sm:mb-4 shrink-0">
+      const stepBarHtml = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 shrink-0">
           ${steps
-            .map((s) => {
-              const isActive = state.currentStep === s.num;
-              const isLocked = s.num > 0 && !state.analysisResult;
+            .map((item) => {
+              const isActive = state.currentStep === item.step;
+              const isDisabled = item.step > 0 && !state.analysisResult;
               return `
                 <button
                   type="button"
-                  ${isLocked ? 'disabled' : ''}
-                  onclick="setCurrentStep(${s.num})"
-                  class="cartoon-btn p-2 sm:p-3 text-left flex items-center gap-2 sm:gap-2.5 cursor-pointer ${
+                  ${isDisabled ? 'disabled' : ''}
+                  onclick="state.currentStep = ${item.step}; render();"
+                  class="cartoon-btn p-2 sm:p-3 text-left flex items-center gap-2 sm:gap-3 cursor-pointer ${
                     isActive
-                      ? `${s.activeBg} text-slate-900`
-                      : isLocked
-                      ? 'bg-slate-100 text-slate-400 opacity-60'
-                      : 'bg-white text-slate-800 hover:bg-amber-50'
+                      ? `${item.color} ring-2 ring-slate-900`
+                      : isDisabled
+                      ? 'bg-slate-100 text-slate-400'
+                      : 'bg-white hover:bg-amber-50'
                   }"
                 >
-                  <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white border-2 border-slate-900 flex items-center justify-center shrink-0">
-                    <i data-lucide="${s.icon}" class="w-4 h-4 text-slate-900"></i>
+                  <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border-2 border-slate-900 bg-white flex items-center justify-center shrink-0">
+                    <i data-lucide="${item.icon}" class="w-4 h-4 text-slate-900"></i>
                   </div>
                   <div class="min-w-0">
-                    <div class="font-cartoon text-xs sm:text-sm font-extrabold leading-tight truncate">${s.title}</div>
-                    <div class="text-[10px] sm:text-[11px] font-bold text-slate-700 truncate">${s.sub}</div>
+                    <div class="text-xs sm:text-sm font-extrabold truncate">${item.label}</div>
+                    <div class="text-[11px] font-semibold text-slate-700 truncate">${item.sub}</div>
                   </div>
                 </button>
               `;
@@ -1300,471 +1322,231 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
             .join('')}
         </div>
       `;
-    }
 
-    function renderStep0() {
-      const wordCount = state.originalDraft.trim() ? state.originalDraft.trim().split(/\s+/).length : 0;
+      // BƯỚC 0: NHẬP BÀI & CHẨN ĐOÁN (KHÔNG CÓ ICON Ở Ô NHẬP INPUT)
+      if (state.currentStep === 0) {
+        const wordCount = state.originalDraft.trim() ? state.originalDraft.trim().split(/\s+/).length : 0;
 
-      return `
-        <div class="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-3.5 sm:gap-4 animate-pop">
-          <!-- Cột trái: Đề bài & Rubric mở rộng (6 cột) -->
-          <div class="lg:col-span-6 lg:overflow-y-auto lg:pr-1 space-y-3 shrink-0">
-            <div class="cartoon-card p-3.5 sm:p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
-                  Đề bài & Tiêu chí
-                </h2>
-                <button
-                  type="button"
-                  onclick="handleLoadSample()"
-                  class="cartoon-btn bg-purple-200 hover:bg-purple-300 px-2.5 py-1 text-xs font-extrabold text-slate-900 cursor-pointer"
-                >
-                  Nạp bài mẫu
-                </button>
-              </div>
-
-              <div>
-                <label class="block text-xs font-extrabold text-slate-800 mb-1">
-                  Đề bài / Mục tiêu bài viết *
-                </label>
-                <textarea
-                  rows="5"
-                  oninput="state.topic = this.value"
-                  placeholder="Nhập đề bài tiểu luận hoặc câu hỏi nghiên cứu..."
-                  class="cartoon-input w-full p-2.5 sm:p-3 text-sm sm:text-[15px] font-semibold leading-relaxed text-slate-900"
-                >${escapeHtml(state.topic)}</textarea>
-              </div>
-
-              <div>
-                <label class="block text-xs font-extrabold text-slate-800 mb-1">
-                  Rubric chấm điểm (Không bắt buộc)
-                </label>
-                <textarea
-                  rows="9"
-                  oninput="state.rubric = this.value"
-                  placeholder="Nhập các tiêu chí chấm điểm của giảng viên..."
-                  class="cartoon-input w-full p-2.5 sm:p-3 text-xs sm:text-sm font-semibold leading-relaxed text-slate-900"
-                >${escapeHtml(state.rubric)}</textarea>
-              </div>
-
-              <div class="cartoon-card-sm bg-amber-100 p-2.5 text-xs font-bold text-slate-800 flex items-start gap-2">
-                <span class="text-base leading-none">🦉</span>
-                <span>Cú Mèo <strong>không viết hộ bài</strong> — chỉ bắt lỗi lập luận, gắn cờ số liệu nghi vấn và gợi ý từ vựng học thuật để bạn tự sửa!</span>
-              </div>
+        const magicOverlayHtml = state.isAnalyzing
+          ? `
+            <!-- Lớp sao ngẫu nhiên nhấp nháy khắp toàn bài -->
+            <div id="magic-stars-layer" class="absolute inset-0 pointer-events-none overflow-hidden rounded-xl z-10">
+              ${generateInitialRandomStarsMarkup(22)}
             </div>
-          </div>
 
-          <!-- Cột phải: Khung soạn thảo bài viết kéo dài sát thanh bottom & cuộn bên trong (6 cột) -->
-          <div class="lg:col-span-6 flex-1 min-h-0 flex flex-col">
-            <div class="cartoon-card ${state.isAnalyzing ? 'magic-essay-active' : ''} p-3.5 sm:p-4 flex-1 min-h-0 flex flex-col">
-              <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
-                  Bản nháp bài viết của bạn
-                </h2>
-                <span id="draft-word-badge" class="px-2.5 py-0.5 rounded-full bg-yellow-200 border-2 border-slate-900 text-xs font-extrabold text-slate-900">
-                  ${wordCount} từ
+            <!-- Luồng sáng phép thuật quét dọc qua bài viết -->
+            <div class="magic-scan-beam">
+              <div class="magic-scan-trail"></div>
+            </div>
+
+            <!-- Thanh tiến trình phép thuật hiện lên ở đầu toàn bài -->
+            <div class="mb-3 bg-indigo-50 border-[2.5px] border-slate-900 rounded-2xl p-3 shadow-[3px_3px_0px_#1e293b] relative z-20 animate-pop">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span id="magic-progress-status" class="text-xs sm:text-sm font-extrabold text-indigo-950 truncate">
+                  ${escapeHtml(state.magicStatusText)}
+                </span>
+                <span id="magic-progress-pct" class="px-2.5 py-0.5 rounded-lg bg-yellow-300 border-2 border-slate-900 text-xs sm:text-sm font-cartoon font-extrabold text-slate-900 shrink-0">
+                  ${Math.round(state.magicProgress)}%
                 </span>
               </div>
+              <div class="w-full h-4 bg-white rounded-full border-[2.5px] border-slate-900 overflow-hidden p-0.5">
+                <div
+                  id="magic-progress-bar-fill"
+                  class="h-full rounded-full magic-progress-fill ${
+                    state.magicProgress >= 100 ? 'bg-emerald-400' : 'bg-indigo-500'
+                  }"
+                  style="width: ${state.magicProgress}%;"
+                ></div>
+              </div>
+            </div>
+          `
+          : '';
 
-              <!-- Thanh tiến trình phép thuật hiện lên khi đang chấm bài (0% -> 100%) -->
-              ${
-                state.isAnalyzing
-                  ? `
-                <div class="mb-2.5 shrink-0 cartoon-card-sm bg-indigo-50 p-2.5 space-y-1.5 animate-pop">
-                  <div class="flex items-center justify-between gap-2 text-xs font-extrabold text-indigo-950">
-                    <span id="magic-progress-status" class="truncate">${escapeHtml(state.magicStatusText)}</span>
-                    <span id="magic-progress-pct" class="px-2 py-0.5 rounded-md bg-yellow-300 border border-slate-900 text-slate-900 shrink-0">
-                      ${Math.round(state.magicProgress)}%
-                    </span>
+        return `
+          <div class="flex flex-col gap-3 sm:gap-4 flex-1 min-h-0">
+            ${stepBarHtml}
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 flex-1 min-h-0">
+              <!-- Cột trái (6/12): Đề bài & Rubric dài rộng, không icon ở ô nhập -->
+              <div class="lg:col-span-6 cartoon-card p-3.5 sm:p-5 flex flex-col justify-between gap-3 lg:overflow-y-auto">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-base sm:text-lg font-extrabold">
+                      Đề bài & Tiêu chí
+                    </h2>
+                    <button
+                      type="button"
+                      onclick="handleLoadSample()"
+                      class="cartoon-btn bg-amber-200 hover:bg-amber-300 px-2.5 py-1 text-xs font-extrabold shrink-0 cursor-pointer"
+                    >
+                      Nạp bài mẫu
+                    </button>
                   </div>
-                  <div class="w-full h-4 rounded-full bg-white border-2 border-slate-900 overflow-hidden p-0.5">
-                    <div
-                      id="magic-progress-bar-fill"
-                      style="width: ${state.magicProgress}%"
-                      class="magic-progress-fill h-full rounded-full bg-indigo-500"
-                    ></div>
+
+                  <div>
+                    <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+                      Đề bài / Mục tiêu bài viết
+                    </label>
+                    <textarea
+                      rows="5"
+                      oninput="state.topic = this.value"
+                      placeholder="Nhập đề bài tiểu luận hoặc báo cáo của bạn..."
+                      class="cartoon-input w-full p-3 text-sm font-medium leading-relaxed"
+                    >${escapeHtml(state.topic)}</textarea>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+                      Rubric chấm điểm
+                    </label>
+                    <textarea
+                      rows="9"
+                      oninput="state.rubric = this.value"
+                      placeholder="Dán tiêu chí chấm điểm của giảng viên tại đây..."
+                      class="cartoon-input w-full p-3 text-sm font-medium leading-relaxed"
+                    >${escapeHtml(state.rubric)}</textarea>
                   </div>
                 </div>
-              `
-                  : ''
-              }
 
-              <!-- Vùng chứa ô nhập văn bản kèm hiệu ứng luồng sáng phép thuật & các ngôi sao random nhấp nháy -->
-              <div class="relative flex-1 min-h-[50vh] lg:min-h-0 flex flex-col rounded-[0.95rem] overflow-hidden">
-                ${
-                  state.isAnalyzing
-                    ? `
-                  <div class="magic-scan-beam">
-                    <div class="magic-scan-trail"></div>
-                  </div>
-                  <div id="magic-stars-layer" class="absolute inset-0 z-10 bg-indigo-500/5 overflow-hidden pointer-events-none">
-                    ${generateInitialRandomStarsMarkup(20)}
-                  </div>
-                `
-                    : ''
-                }
-                <textarea
-                  ${state.isAnalyzing ? 'readonly' : ''}
-                  oninput="state.originalDraft = this.value; const b = document.getElementById('draft-word-badge'); if(b) b.textContent = (this.value.trim() ? this.value.trim().split(/\\s+/).length : 0) + ' từ';"
-                  placeholder="Dán đoạn văn hoặc toàn bộ tiểu luận của bạn vào đây (tự động cuộn khi bài dài)..."
-                  class="cartoon-input w-full flex-1 h-full p-3.5 text-sm sm:text-base font-semibold leading-relaxed text-slate-900 resize-none"
-                >${escapeHtml(state.originalDraft)}</textarea>
+                <div class="bg-emerald-100 border-2 border-slate-900 rounded-xl p-2.5 text-xs font-bold text-slate-800 flex items-center gap-2 shrink-0">
+                  <i data-lucide="shield-check" class="w-5 h-5 text-emerald-700 shrink-0"></i>
+                  <span>Cú Mèo chỉ gợi ý sửa lỗi và bắt nguồn sai, <strong>không viết hộ</strong> để bảo vệ điểm liêm chính của bạn!</span>
+                </div>
               </div>
 
-              <div class="mt-3 pt-3 border-t-2 border-dashed border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0">
-                <div class="flex items-center gap-2 text-xs font-bold text-slate-700 w-full sm:w-auto">
-                  <span class="shrink-0">Mô hình:</span>
-                  <select
-                    onchange="state.selectedModel = this.value"
-                    class="cartoon-input px-2.5 py-1 text-xs font-extrabold text-slate-900 cursor-pointer flex-1 sm:flex-initial"
-                  >
-                    <option value="gpt-6.2-sol" ${state.selectedModel === 'gpt-6.2-sol' ? 'selected' : ''}>gpt-6.2-sol (Chuẩn học thuật)</option>
-                    <option value="gpt-6-luna" ${state.selectedModel === 'gpt-6-luna' ? 'selected' : ''}>gpt-6-luna (Tốc độ nhanh)</option>
-                    <option value="gpt-6.2-astra" ${state.selectedModel === 'gpt-6.2-astra' ? 'selected' : ''}>gpt-6.2-astra (Phân tích sâu)</option>
-                  </select>
+              <!-- Cột phải (6/12): Khung nhập bài viết kéo sát xuống bottom & cuộn trong khung -->
+              <div class="lg:col-span-6 cartoon-card p-3.5 sm:p-5 flex flex-col flex-1 min-h-[52vh] lg:min-h-0 relative overflow-hidden ${
+                state.isAnalyzing ? 'magic-essay-active' : ''
+              }">
+                <div class="flex items-center justify-between gap-2 mb-2.5 shrink-0 relative z-20">
+                  <h2 class="text-base sm:text-lg font-extrabold">
+                    Bản nháp bài viết của bạn
+                  </h2>
+                  <span id="draft-word-count" class="px-2.5 py-0.5 rounded-full bg-slate-100 border-2 border-slate-900 text-xs font-extrabold shrink-0">
+                    ${wordCount} từ
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  ${state.isAnalyzing ? 'disabled' : ''}
-                  onclick="runAcademicDiagnosis()"
-                  class="cartoon-btn w-full sm:w-auto bg-yellow-300 hover:bg-yellow-400 px-5 py-2.5 text-sm sm:text-base font-extrabold text-slate-900 flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <i data-lucide="wand-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-                  <span>${state.isAnalyzing ? 'Đang niệm phép soi bài...' : 'Soi Bài & Kiểm Chứng Ngay!'}</span>
-                </button>
+
+                ${magicOverlayHtml}
+
+                <div class="relative flex-1 flex flex-col min-h-0">
+                  <textarea
+                    ${state.isAnalyzing ? 'readonly' : ''}
+                    oninput="state.originalDraft = this.value; document.getElementById('draft-word-count').textContent = (this.value.trim() ? this.value.trim().split(/\\s+/).length : 0) + ' từ';"
+                    placeholder="Dán toàn bộ nội dung tiểu luận hoặc báo cáo của bạn vào đây..."
+                    class="cartoon-input w-full flex-1 h-full overflow-y-auto resize-none p-3.5 sm:p-4 text-sm sm:text-base leading-relaxed font-medium ${
+                      state.isAnalyzing ? 'bg-indigo-50/40 text-slate-800' : ''
+                    }"
+                  >${escapeHtml(state.originalDraft)}</textarea>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t-2 border-dashed border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0 relative z-20">
+                  <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <label for="puter-model-select" class="text-xs font-extrabold text-slate-700 shrink-0">
+                      Mô hình:
+                    </label>
+                    <select
+                      id="puter-model-select"
+                      onchange="state.selectedModel = this.value;"
+                      class="cartoon-input px-2.5 py-1.5 text-xs font-extrabold bg-amber-50 text-slate-900 cursor-pointer flex-1 sm:flex-initial"
+                    >
+                      <option value="gpt-6.2-sol" ${state.selectedModel === 'gpt-6.2-sol' ? 'selected' : ''}>GPT-6.2 Sol (Cân bằng)</option>
+                      <option value="gpt-6-luna" ${state.selectedModel === 'gpt-6-luna' ? 'selected' : ''}>GPT-6 Luna (Siêu nhanh)</option>
+                      <option value="gpt-6.2-astra" ${state.selectedModel === 'gpt-6.2-astra' ? 'selected' : ''}>GPT-6.2 Astra (Chuyên sâu)</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    ${state.isAnalyzing ? 'disabled' : ''}
+                    onclick="runAcademicDiagnosis()"
+                    class="cartoon-btn w-full sm:w-auto px-5 py-2.5 bg-yellow-300 hover:bg-yellow-400 text-slate-900 text-sm sm:text-base font-cartoon font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    ${
+                      state.isAnalyzing
+                        ? `<i data-lucide="sparkles" class="w-4 h-4 animate-spin"></i><span>Đang soi bài (${Math.round(state.magicProgress)}%)...</span>`
+                        : `<i data-lucide="wand-2" class="w-5 h-5"></i><span>Soi Bài & Kiểm Chứng Ngay!</span>`
+                    }
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      `;
-    }
+        `;
+      }
 
-    function renderStep1() {
-      const res = state.analysisResult;
-      const stats = getProgressStats();
+      // BƯỚC 1: ĐỐI CHIẾU RUBRIC
+      if (state.currentStep === 1 && state.analysisResult) {
+        const res = state.analysisResult;
+        return `
+          <div class="space-y-4">
+            ${stepBarHtml}
 
-      return `
-        <div class="space-y-4 sm:space-y-5 animate-pop">
-          <!-- Thẻ tổng điểm ước tính & Độ lệch mục tiêu -->
-          <div class="cartoon-card bg-emerald-100 p-4 sm:p-5">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+            <div class="cartoon-card bg-emerald-100 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div class="space-y-1">
-                <span class="inline-block px-3 py-0.5 rounded-full bg-white border-2 border-slate-900 text-xs font-extrabold">
-                  Bước 1 / 3 • Đối chiếu Rubric & Đề bài
+                <span class="inline-block px-2.5 py-0.5 rounded-lg bg-white border-2 border-slate-900 text-xs font-extrabold">
+                  BƯỚC 1 / 3 • SOI RUBRIC & MẠCH LẬP LUẬN
                 </span>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
-                  Phiếu Chẩn Đoán Cấu Trúc & Độ Bám Đề
+                  Mức độ bám sát đề bài của bạn
                 </h2>
-                <p class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
                   ${escapeHtml(res.goalDeviationSummary)}
                 </p>
               </div>
-
-              <div class="cartoon-card-sm bg-yellow-300 px-5 py-3 text-center shrink-0">
-                <div class="text-xs font-extrabold uppercase text-slate-800">Điểm dự kiến</div>
-                <div class="font-cartoon text-3xl font-extrabold text-slate-900 leading-none mt-1">
-                  ${Number(res.estimatedScore || 0).toFixed(1)}<span class="text-base">/10</span>
+              <div class="cartoon-card-sm bg-yellow-300 px-4 sm:px-5 py-3 text-center shrink-0">
+                <div class="text-[11px] font-extrabold uppercase">Điểm ước tính</div>
+                <div class="text-2xl sm:text-3xl font-cartoon font-extrabold text-slate-900">
+                  ${Number(res.estimatedScore || 0).toFixed(1)}<span class="text-sm">/10</span>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-            <!-- Bảng kiểm Rubric (7 cột) -->
-            <div class="lg:col-span-7 cartoon-card p-4 sm:p-5 space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                  <span>✅</span> Bấm đánh dấu tiêu chí đã xem
-                </h3>
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-200 border-2 border-slate-900 text-xs font-extrabold">
-                  ${stats.rubricDone}/${stats.rubricTotal} xong
-                </span>
-              </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div class="lg:col-span-7 cartoon-card p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-base sm:text-lg font-extrabold">Bấm đánh dấu từng tiêu chí Rubric đã xem:</h3>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-200 border-2 border-slate-900 text-xs font-extrabold shrink-0">
+                    ${stats.rubricDone}/${stats.rubricTotal} xong
+                  </span>
+                </div>
 
-              <div class="space-y-3">
-                ${(res.rubricBreakdown || [])
-                  .map((item, idx) => {
-                    const checked = !!state.rubricChecks[idx];
-                    const badgeMap = {
-                      DAT: { text: 'Đạt yêu cầu', cls: 'bg-emerald-300' },
-                      LECH_MUC_TIEU: { text: 'Lệch mục tiêu!', cls: 'bg-rose-300' },
-                      CAN_BO_SUNG: { text: 'Cần bổ sung', cls: 'bg-amber-300' }
-                    };
-                    const badge = badgeMap[item.status] || badgeMap.CAN_BO_SUNG;
+                <div class="space-y-2.5">
+                  ${(res.rubricBreakdown || [])
+                    .map((item, idx) => {
+                      const checked = !!state.rubricChecks[idx];
+                      const badge =
+                        item.status === 'DAT'
+                          ? { text: 'Đạt tốt', cls: 'bg-emerald-300' }
+                          : item.status === 'LECH_MUC_TIEU'
+                          ? { text: 'Lệch đề!', cls: 'bg-rose-300' }
+                          : { text: 'Cần bổ sung', cls: 'bg-amber-300' };
 
-                    return `
-                      <div
-                        onclick="toggleRubricCheck(${idx})"
-                        class="cartoon-card-sm p-3.5 cursor-pointer transition-colors ${
-                          checked ? 'bg-emerald-50' : 'bg-white hover:bg-amber-50/60'
-                        }"
-                      >
-                        <div class="flex items-start gap-3">
-                          <div class="mt-0.5 shrink-0">
-                            <i data-lucide="${checked ? 'check-square' : 'square'}" class="w-5 h-5 ${
-                      checked ? 'text-emerald-600' : 'text-slate-700'
-                    }"></i>
-                          </div>
-                          <div class="flex-1 space-y-1.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                              <span class="font-extrabold text-sm text-slate-900">${escapeHtml(item.criterion)}</span>
-                              <span class="px-2 py-0.5 rounded-full border-2 border-slate-900 text-[11px] font-extrabold ${badge.cls}">
-                                ${badge.text}
-                              </span>
-                            </div>
-                            <p class="text-xs font-semibold text-slate-700 leading-relaxed">${escapeHtml(item.feedback)}</p>
-                            <div class="rounded-xl bg-amber-100 border border-slate-900 px-3 py-1.5 text-xs font-bold text-slate-900">
-                              💡 Việc cần làm: ${escapeHtml(item.actionPrompt)}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    `;
-                  })
-                  .join('')}
-              </div>
-            </div>
-
-            <!-- Lỗ hổng lập luận (5 cột) -->
-            <div class="lg:col-span-5 cartoon-card p-4 sm:p-5 space-y-3">
-              <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                <span>🧩</span> Lỗ hổng Lập luận cần vá
-              </h3>
-
-              <div class="space-y-3">
-                ${(res.structureIssues || [])
-                  .map(
-                    (iss) => `
-                    <div class="cartoon-card-sm bg-yellow-50 p-3.5 space-y-2">
-                      <span class="inline-block px-2 py-0.5 rounded-md bg-amber-300 border border-slate-900 text-[11px] font-extrabold">
-                        ${escapeHtml(iss.aspect)}
-                      </span>
-                      <p class="text-xs font-semibold text-slate-800 leading-relaxed">${escapeHtml(iss.issue)}</p>
-                      <div class="pt-2 border-t border-dashed border-slate-400 text-xs font-extrabold text-indigo-900">
-                        🤔 Câu hỏi gợi mở: “${escapeHtml(iss.criticalQuestion)}”
-                      </div>
-                    </div>
-                  `
-                  )
-                  .join('')}
-              </div>
-            </div>
-          </div>
-
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
-            <button
-              type="button"
-              onclick="setCurrentStep(0)"
-              class="cartoon-btn w-full sm:w-auto bg-white hover:bg-slate-100 px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <i data-lucide="arrow-left" class="w-4 h-4"></i>
-              <span>Sửa lại Đề bài</span>
-            </button>
-            <button
-              type="button"
-              onclick="setCurrentStep(2)"
-              class="cartoon-btn w-full sm:w-auto bg-rose-300 hover:bg-rose-400 px-5 py-2.5 text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>Sang Bước 2: Bảng Cờ Kiểm Chứng</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderStep2() {
-      const res = state.analysisResult;
-      const stats = getProgressStats();
-
-      return `
-        <div class="space-y-4 sm:space-y-5 animate-pop">
-          <div class="cartoon-card bg-rose-100 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
-            <div class="space-y-1">
-              <span class="inline-block px-3 py-0.5 rounded-full bg-white border-2 border-slate-900 text-xs font-extrabold">
-                Bước 2 / 3 • Xác minh Nguồn gốc từ Bảng Cờ
-              </span>
-              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Bảng Cờ Bắt Lỗi Số Liệu & Trích Dẫn Ảo
-              </h2>
-              <p class="text-xs sm:text-sm font-bold text-slate-800">
-                Cú Mèo đã gắn cờ các số liệu và khẳng định tuyệt đối thiếu căn cứ. Hãy bấm <strong>Tra cứu đối chiếu</strong> hoặc tự kiểm tra nguồn rồi điền vào ô bên phải!
-              </p>
-            </div>
-            <div class="cartoon-card-sm bg-white px-4 py-2.5 text-center shrink-0">
-              <div class="text-xs font-extrabold text-slate-600">Tiến độ xác minh</div>
-              <div class="font-cartoon text-2xl font-extrabold text-emerald-600">
-                ${stats.flagsDone} / ${stats.flagsTotal} cờ
-              </div>
-            </div>
-          </div>
-
-          <div class="space-y-4">
-            ${(res.verificationFlags || [])
-              .map((flag, idx) => {
-                const key = flag.id || `flag-${idx}`;
-                const fState = state.verifiedFlags[key] || { verified: false, sourceNote: '', searchHint: '' };
-                const isSearching = state.searchingFlagId === key;
-
-                return `
-                  <div class="cartoon-card p-4 sm:p-5 ${fState.verified ? 'bg-emerald-50/70' : 'bg-white'}">
-                    <div class="flex flex-col lg:flex-row gap-4 justify-between">
-                      <div class="flex-1 space-y-2.5">
-                        <div class="flex flex-wrap items-center gap-2">
-                          <span class="px-2.5 py-0.5 rounded-full border-2 border-slate-900 text-xs font-extrabold ${
-                            flag.riskLevel === 'HIGH' ? 'bg-rose-300' : 'bg-amber-300'
-                          }">
-                            ${flag.riskLevel === 'HIGH' ? '🚨 Rủi ro cao' : '⚠️ Cần kiểm chứng'}
-                          </span>
-                          <span class="text-xs font-extrabold text-slate-600">Cờ #${idx + 1}</span>
-                        </div>
-
-                        <div class="rounded-2xl bg-slate-900 text-yellow-200 p-3.5 text-sm font-bold italic border-2 border-slate-900">
-                          “${escapeHtml(flag.excerpt)}”
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs font-bold">
-                          <div class="rounded-xl bg-rose-100 border-2 border-slate-900 p-2.5">
-                            <strong>Lý do gắn cờ:</strong> ${escapeHtml(flag.flagReason)}
-                          </div>
-                          <div class="rounded-xl bg-sky-100 border-2 border-slate-900 p-2.5">
-                            <strong>Cách kiểm tra:</strong> ${escapeHtml(flag.verificationGuide)}
-                          </div>
-                        </div>
-
-                        ${
-                          fState.searchHint
-                            ? `
-                          <div class="rounded-xl bg-indigo-100 border-2 border-slate-900 p-3 text-xs font-bold text-slate-900 space-y-1">
-                            <div class="font-extrabold text-indigo-900">🔎 Gợi ý đối chiếu thực tế từ Puter AI:</div>
-                            <p class="whitespace-pre-line leading-relaxed">${escapeHtml(fState.searchHint)}</p>
-                          </div>
-                        `
-                            : ''
-                        }
-                      </div>
-
-                      <!-- Khung xác minh của sinh viên -->
-                      <div class="lg:w-96 shrink-0 cartoon-card-sm bg-amber-50 p-3.5 space-y-2.5 flex flex-col justify-between">
-                        <div class="space-y-2">
-                          <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-extrabold uppercase text-slate-800">Sinh viên xác nhận</span>
-                            <button
-                              type="button"
-                              ${isSearching ? 'disabled' : ''}
-                              onclick="handleSearchGroundingForFlag('${escapeHtml(key)}', \`${escapeHtml(flag.excerpt).replace(/`/g, '')}\`)"
-                              class="cartoon-btn bg-sky-200 hover:bg-sky-300 px-2.5 py-1 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
-                            >
-                              <i data-lucide="search" class="w-3.5 h-3.5"></i>
-                              <span>${isSearching ? 'Đang tìm...' : 'Tra cứu đối chiếu'}</span>
-                            </button>
-                          </div>
-
-                          <textarea
-                            rows="3"
-                            oninput="updateFlagNote('${escapeHtml(key)}', this.value)"
-                            placeholder="Nhập nguồn trích dẫn thật (DOI/URL) hoặc ghi chú sẽ xóa số liệu sai ở Bước 3..."
-                            class="cartoon-input w-full p-2.5 text-xs font-semibold text-slate-900"
-                          >${escapeHtml(fState.sourceNote)}</textarea>
-                        </div>
-
-                        <button
-                          type="button"
-                          onclick="toggleFlagVerified('${escapeHtml(key)}')"
-                          class="cartoon-btn w-full py-2 px-3 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
-                            fState.verified ? 'bg-emerald-300 text-slate-900' : 'bg-yellow-300 hover:bg-yellow-400 text-slate-900'
+                      return `
+                        <div
+                          onclick="state.rubricChecks[${idx}] = !state.rubricChecks[${idx}]; render();"
+                          class="cartoon-card-sm p-3.5 cursor-pointer transition-colors ${
+                            checked ? 'bg-emerald-50' : 'bg-white hover:bg-amber-50/60'
                           }"
                         >
-                          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                          <span>${fState.verified ? 'Đã xác minh nguồn gốc!' : 'Đánh dấu đã kiểm chứng'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                `;
-              })
-              .join('')}
-          </div>
-
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
-            <button
-              type="button"
-              onclick="setCurrentStep(1)"
-              class="cartoon-btn w-full sm:w-auto bg-white hover:bg-slate-100 px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <i data-lucide="arrow-left" class="w-4 h-4"></i>
-              <span>Quay lại Bước 1</span>
-            </button>
-            <button
-              type="button"
-              onclick="setCurrentStep(3)"
-              class="cartoon-btn w-full sm:w-auto bg-sky-300 hover:bg-sky-400 px-5 py-2.5 text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>Sang Bước 3: Tự biên tập & Lưu vết</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderStep3() {
-      const res = state.analysisResult;
-      const stats = getProgressStats();
-      const wordCount = state.editedDraft.trim() ? state.editedDraft.trim().split(/\s+/).length : 0;
-
-      const verifiedNotesList = (res.verificationFlags || [])
-        .map((f, idx) => {
-          const key = f.id || `flag-${idx}`;
-          const fState = state.verifiedFlags[key];
-          if (fState && fState.sourceNote && fState.sourceNote.trim()) {
-            return { index: idx + 1, note: fState.sourceNote.trim() };
-          }
-          return null;
-        })
-        .filter(Boolean);
-
-      return `
-        <div class="space-y-4 sm:space-y-5 animate-pop">
-          <div class="cartoon-card bg-sky-100 p-4 sm:p-5">
-            <span class="inline-block px-3 py-0.5 rounded-full bg-white border-2 border-slate-900 text-xs font-extrabold mb-1">
-              Bước 3 / 3 • Tự biên tập & Lưu vết chỉnh sửa
-            </span>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
-              Nâng Cấp Thuật Ngữ, Tự Sửa Bài & Xuất Cam Kết Liêm Chính
-            </h2>
-            <p class="text-xs sm:text-sm font-bold text-slate-800 mt-1">
-              Bấm <strong>Áp dụng</strong> để nâng cấp nhanh từ vựng học thuật, tự biên tập bài hoàn chỉnh và xuất <strong>Phụ lục Minh bạch AI</strong> nộp kèm tiểu luận.
-            </p>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-            <!-- Cột trái: Gợi ý thuật ngữ một chạm + Ghi chú nguồn từ Bước 2 + Nhật ký (5 cột) -->
-            <div class="lg:col-span-5 space-y-4">
-              <div class="cartoon-card p-4 space-y-3">
-                <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                  <span>🎓</span> Nâng cấp Thuật ngữ (Bấm Áp dụng)
-                </h3>
-
-                <div class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
-                  ${(res.toneRefinements || [])
-                    .map((t, idx) => {
-                      const applied = !!state.appliedToneIndexes[idx];
-                      return `
-                        <div class="cartoon-card-sm p-3 text-xs space-y-1.5 ${applied ? 'bg-emerald-50' : 'bg-white'}">
-                          <div class="text-rose-700 font-bold line-through">“${escapeHtml(t.originalPhrase)}”</div>
-                          <div class="text-emerald-800 font-extrabold">→ “${escapeHtml(t.academicAlternative)}”</div>
-                          <p class="text-slate-600 font-semibold">${escapeHtml(t.explanation)}</p>
-                          <div class="pt-1 flex justify-end">
-                            <button
-                              type="button"
-                              onclick="applyToneSuggestion(${idx})"
-                              class="cartoon-btn px-2.5 py-1 text-[11px] font-extrabold cursor-pointer ${
-                                applied ? 'bg-emerald-300' : 'bg-yellow-300 hover:bg-yellow-400'
-                              }"
-                            >
-                              ${applied ? '✓ Đã áp dụng' : 'Áp dụng ngay'}
-                            </button>
+                          <div class="flex items-start gap-3">
+                            <div class="mt-0.5 shrink-0">
+                              <i data-lucide="${checked ? 'check-square' : 'square'}" class="w-5 h-5 ${
+                                checked ? 'text-emerald-600' : 'text-slate-400'
+                              }"></i>
+                            </div>
+                            <div class="flex-1 space-y-1.5 min-w-0">
+                              <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-extrabold text-sm text-slate-900">${escapeHtml(item.criterion)}</span>
+                                <span class="px-2 py-0.5 rounded-lg border-2 border-slate-900 text-[11px] font-extrabold ${badge.cls}">
+                                  ${badge.text}
+                                </span>
+                              </div>
+                              <p class="text-xs text-slate-700 font-medium leading-relaxed">${escapeHtml(item.feedback)}</p>
+                              <div class="bg-amber-50 border border-slate-900 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800">
+                                👉 Việc cần làm: ${escapeHtml(item.actionPrompt)}
+                              </div>
+                            </div>
                           </div>
                         </div>
                       `;
@@ -1773,45 +1555,21 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
                 </div>
               </div>
 
-              ${
-                verifiedNotesList.length > 0
-                  ? `
-                <div class="cartoon-card bg-amber-50 p-4 space-y-2">
-                  <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                    <span>📌</span> Nguồn bạn đã kiểm chứng ở Bước 2 (Bấm để chép):
-                  </h3>
-                  <div class="space-y-1.5">
-                    ${verifiedNotesList
-                      .map(
-                        (item) => `
-                        <button
-                          type="button"
-                          onclick="copyTextSafe(\`${escapeHtml(item.note).replace(/`/g, '')}\`, 'note-${item.index}', 'Đã chép ghi chú nguồn #${item.index}!')"
-                          class="w-full text-left cartoon-card-sm bg-white hover:bg-yellow-100 p-2 text-xs font-bold text-slate-800 cursor-pointer"
-                        >
-                          <span class="text-indigo-700 font-extrabold">[Cờ #${item.index}]</span> ${escapeHtml(item.note)}
-                        </button>
-                      `
-                      )
-                      .join('')}
-                  </div>
-                </div>
-              `
-                  : ''
-              }
-
-              <!-- Nhật ký lưu vết chỉnh sửa -->
-              <div class="cartoon-card p-4 space-y-2.5">
-                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                  <span>🕒</span> Nhật ký Lưu vết (Audit Trail)
+              <div class="lg:col-span-5 cartoon-card p-4 sm:p-5 space-y-3">
+                <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                  <i data-lucide="help-circle" class="w-5 h-5 text-amber-600 shrink-0"></i>
+                  <span>Câu hỏi phản biện từ Cú Mèo</span>
                 </h3>
-                <div class="space-y-1.5 max-h-36 overflow-y-auto">
-                  ${state.revisionHistory
+                <div class="space-y-3">
+                  ${(res.structureIssues || [])
                     .map(
-                      (log) => `
-                      <div class="rounded-xl bg-slate-100 border border-slate-900 px-2.5 py-1.5 text-[11px] font-bold flex items-center justify-between gap-2">
-                        <span class="text-slate-800">${escapeHtml(log.action)}</span>
-                        <span class="text-slate-500 shrink-0">${escapeHtml(log.timestamp)}</span>
+                      (iss) => `
+                      <div class="cartoon-card-sm bg-amber-50 p-3.5 space-y-1.5">
+                        <div class="text-xs font-extrabold uppercase text-amber-900">${escapeHtml(iss.aspect)}</div>
+                        <p class="text-xs font-semibold text-slate-800 leading-relaxed">${escapeHtml(iss.issue)}</p>
+                        <div class="bg-white border-2 border-slate-900 rounded-xl p-2.5 text-xs font-extrabold text-indigo-900">
+                          🤔 Tự hỏi: “${escapeHtml(iss.criticalQuestion)}”
+                        </div>
                       </div>
                     `
                     )
@@ -1820,172 +1578,407 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
               </div>
             </div>
 
-            <!-- Cột phải: Trình biên tập hoàn thiện & Xuất Phụ lục Liêm chính (7 cột) -->
-            <div class="lg:col-span-7 space-y-4">
-              <div class="cartoon-card p-4 sm:p-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
-                    Bài viết Hoàn thiện của Bạn
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onclick="state.currentStep = 0; render();"
+                class="cartoon-btn bg-white hover:bg-slate-100 px-4 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer"
+              >
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Sửa lại đề bài / bản nháp</span>
+              </button>
+              <button
+                type="button"
+                onclick="state.currentStep = 2; render();"
+                class="cartoon-btn bg-rose-300 hover:bg-rose-400 px-5 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer"
+              >
+                <span>Sang Bước 2: Kiểm tra nguồn</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // BƯỚC 2: XÁC MINH NGUỒN TỪ BẢNG CỜ
+      if (state.currentStep === 2 && state.analysisResult) {
+        const flags = state.analysisResult.verificationFlags || [];
+        return `
+          <div class="space-y-4">
+            ${stepBarHtml}
+
+            <div class="cartoon-card bg-rose-100 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <span class="inline-block px-2.5 py-0.5 rounded-lg bg-white border-2 border-slate-900 text-xs font-extrabold">
+                  BƯỚC 2 / 3 • BẢNG CỜ CHỐNG ẢO GIÁC SỐ LIỆU
+                </span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  Kiểm tra các câu bị cắm cờ nghi vấn
+                </h2>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800">
+                  Nhập nguồn trích dẫn thật (APA / Link / Giáo trình) hoặc ghi chú sẽ xóa số liệu sai, sau đó bấm <strong>Xác nhận</strong>.
+                </p>
+              </div>
+              <div class="cartoon-card-sm bg-white px-4 py-2.5 text-center shrink-0">
+                <div class="text-[11px] font-extrabold uppercase">Đã kiểm chứng</div>
+                <div class="text-xl sm:text-2xl font-cartoon font-extrabold text-emerald-600">
+                  ${stats.flagsDone} / ${stats.flagsTotal} cờ
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-3.5">
+              ${flags
+                .map((flag, idx) => {
+                  const key = flag.id || `flag-${idx}`;
+                  const fState = state.verifiedFlags[key] || { verified: false, sourceNote: '', searchHint: '' };
+                  const isSearching = state.searchingFlagId === key;
+
+                  return `
+                    <div class="cartoon-card p-4 sm:p-5 ${fState.verified ? 'bg-emerald-50/70' : 'bg-white'}">
+                      <div class="flex flex-col lg:flex-row justify-between gap-4">
+                        <div class="flex-1 space-y-2.5 min-w-0">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-lg border-2 border-slate-900 text-xs font-extrabold ${
+                              flag.riskLevel === 'HIGH' ? 'bg-rose-300' : 'bg-amber-300'
+                            }">
+                              ${flag.riskLevel === 'HIGH' ? '🚩 Cờ Đỏ: Nguy cơ cao' : '⚠️ Cờ Vàng: Cần kiểm tra'}
+                            </span>
+                            <span class="text-xs font-extrabold text-slate-500">#${idx + 1}</span>
+                          </div>
+
+                          <div class="bg-slate-900 text-yellow-200 p-3 rounded-xl text-xs sm:text-sm font-semibold italic">
+                            “${escapeHtml(flag.excerpt)}”
+                          </div>
+
+                          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                            <div class="bg-rose-50 border-2 border-slate-900 rounded-xl p-2.5 font-semibold">
+                              <strong>Vì sao cắm cờ:</strong> ${escapeHtml(flag.flagReason)}
+                            </div>
+                            <div class="bg-sky-50 border-2 border-slate-900 rounded-xl p-2.5 font-semibold">
+                              <strong>Cách kiểm tra:</strong> ${escapeHtml(flag.verificationGuide)}
+                            </div>
+                          </div>
+
+                          ${
+                            fState.searchHint
+                              ? `<div class="bg-yellow-100 border-2 border-slate-900 rounded-xl p-3 text-xs font-semibold space-y-1">
+                                  <div class="font-extrabold">🔎 Kết quả đối chiếu từ Puter AI:</div>
+                                  <div class="whitespace-pre-line leading-relaxed">${escapeHtml(fState.searchHint)}</div>
+                                </div>`
+                              : ''
+                          }
+                        </div>
+
+                        <div class="lg:w-96 shrink-0 bg-amber-50 border-2 border-slate-900 rounded-2xl p-3.5 space-y-2.5">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold uppercase text-slate-800">Sinh viên xác nhận</span>
+                            <button
+                              type="button"
+                              ${isSearching ? 'disabled' : ''}
+                              onclick="handleSearchGroundingByIndex(${idx})"
+                              class="cartoon-btn bg-sky-200 hover:bg-sky-300 px-2.5 py-1 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                            >
+                              <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                              <span>${isSearching ? 'Đang tìm...' : 'Tra cứu đối chiếu'}</span>
+                            </button>
+                          </div>
+
+                          <textarea
+                            rows="2"
+                            oninput="state.verifiedFlags['${escapeHtml(key)}'].sourceNote = this.value"
+                            placeholder="Dán nguồn trích dẫn thật hoặc ghi chú cách xử lý..."
+                            class="cartoon-input w-full p-2 text-xs font-medium"
+                          >${escapeHtml(fState.sourceNote)}</textarea>
+
+                          <button
+                            type="button"
+                            onclick="
+                              const st = state.verifiedFlags['${escapeHtml(key)}'];
+                              if (!st.verified && !st.sourceNote.trim()) {
+                                showToast('info', 'Hãy nhập nguồn trích dẫn hoặc ghi chú xử lý trước khi xác nhận nhé!');
+                                return;
+                              }
+                              st.verified = !st.verified;
+                              render();
+                            "
+                            class="cartoon-btn w-full py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
+                              fState.verified ? 'bg-emerald-300' : 'bg-yellow-300 hover:bg-yellow-400'
+                            }"
+                          >
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>${fState.verified ? 'Đã xác minh nguồn ✓' : 'Xác nhận đã kiểm chứng'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onclick="state.currentStep = 1; render();"
+                class="cartoon-btn bg-white hover:bg-slate-100 px-4 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer"
+              >
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Quay lại Bước 1</span>
+              </button>
+              <button
+                type="button"
+                onclick="state.currentStep = 3; render();"
+                class="cartoon-btn bg-sky-300 hover:bg-sky-400 px-5 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer"
+              >
+                <span>Sang Bước 3: Tự biên tập</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // BƯỚC 3: TỰ BIÊN TẬP & LƯU VẾT
+      if (state.currentStep === 3 && state.analysisResult) {
+        const tones = state.analysisResult.toneRefinements || [];
+        const verifiedNotes = (state.analysisResult.verificationFlags || [])
+          .map((f, idx) => {
+            const key = f.id || `flag-${idx}`;
+            return state.verifiedFlags[key] && state.verifiedFlags[key].sourceNote
+              ? { index: idx + 1, note: state.verifiedFlags[key].sourceNote }
+              : null;
+          })
+          .filter(Boolean);
+
+        const editedWords = state.editedDraft.trim() ? state.editedDraft.trim().split(/\s+/).length : 0;
+
+        return `
+          <div class="space-y-4">
+            ${stepBarHtml}
+
+            <div class="cartoon-card bg-sky-100 p-4 sm:p-5">
+              <span class="inline-block px-2.5 py-0.5 rounded-lg bg-white border-2 border-slate-900 text-xs font-extrabold mb-1">
+                BƯỚC 3 / 3 • TỰ BIÊN TẬP & XUẤT CAM KẾT LIÊM CHÍNH
+              </span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Nâng cấp văn phong & Hoàn thiện bài viết
+              </h2>
+              <p class="text-xs sm:text-sm font-semibold text-slate-800">
+                Bấm <strong>Áp dụng</strong> vào các gợi ý từ vựng chuẩn học thuật bên trái hoặc tự sửa trực tiếp bài viết của bạn bên phải.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <!-- Cột trái: Gợi ý nâng thuật ngữ & Ghi chú từ Bước 2 -->
+              <div class="lg:col-span-5 space-y-4">
+                <div class="cartoon-card p-4 sm:p-5 space-y-3">
+                  <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-sky-600 shrink-0"></i>
+                    <span>Gợi ý từ vựng học thuật</span>
                   </h3>
-                  <span class="px-2.5 py-0.5 rounded-full border-2 border-slate-900 text-xs font-extrabold ${
-                    stats.hasEdited ? 'bg-emerald-300' : 'bg-amber-200'
-                  }">
-                    ${stats.hasEdited ? 'Đã có chỉnh sửa thủ công' : 'Chưa sửa bản gốc'} • ${wordCount} từ
-                  </span>
+                  <div class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                    ${tones
+                      .map((item, idx) => {
+                        const applied = !!state.appliedToneIndexes[idx];
+                        return `
+                          <div class="cartoon-card-sm p-3 text-xs space-y-1.5 ${applied ? 'bg-emerald-50' : 'bg-amber-50/40'}">
+                            <div class="text-rose-700 line-through font-semibold">“${escapeHtml(item.originalPhrase)}”</div>
+                            <div class="text-emerald-800 font-extrabold">➔ “${escapeHtml(item.academicAlternative)}”</div>
+                            <div class="text-slate-600 font-medium">${escapeHtml(item.explanation)}</div>
+                            <button
+                              type="button"
+                              onclick="handleApplyToneRefinement(${idx})"
+                              class="cartoon-btn w-full py-1.5 mt-1 text-xs font-extrabold cursor-pointer ${
+                                applied ? 'bg-emerald-300' : 'bg-yellow-300 hover:bg-yellow-400'
+                              }"
+                            >
+                              ${applied ? 'Đã áp dụng vào bài ✓' : 'Áp dụng cụm từ này'}
+                            </button>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
                 </div>
 
-                <textarea
-                  rows="13"
-                  oninput="state.editedDraft = this.value"
-                  class="cartoon-input w-full p-3.5 text-sm sm:text-base font-semibold leading-relaxed text-slate-900"
-                >${escapeHtml(state.editedDraft)}</textarea>
+                ${
+                  verifiedNotes.length > 0
+                    ? `
+                      <div class="cartoon-card p-4 space-y-2 bg-emerald-50/60">
+                        <h3 class="text-sm font-extrabold flex items-center gap-1.5">
+                          <i data-lucide="bookmark-check" class="w-4 h-4 text-emerald-700 shrink-0"></i>
+                          <span>Ghi chú nguồn từ Bước 2 (Bấm để chép)</span>
+                        </h3>
+                        <div class="space-y-1.5">
+                          ${verifiedNotes
+                            .map(
+                              (n) => `
+                              <div
+                                onclick="copyTextSafe('${escapeHtml(n.note).replace(/'/g, "\\'")}', 'note-${n.index}', 'Đã chép ghi chú nguồn #${n.index}!')"
+                                class="bg-white border-2 border-slate-900 rounded-xl p-2 text-xs font-semibold cursor-pointer hover:bg-yellow-100"
+                              >
+                                <strong>Cờ #${n.index}:</strong> ${escapeHtml(n.note)}
+                              </div>
+                            `
+                            )
+                            .join('')}
+                        </div>
+                      </div>
+                    `
+                    : ''
+                }
 
-                <div class="flex justify-end">
-                  <button
-                    type="button"
-                    onclick="saveRevisionSnapshot()"
-                    class="cartoon-btn bg-emerald-300 hover:bg-emerald-400 px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <i data-lucide="save" class="w-4 h-4"></i>
-                    <span>Lưu vết phiên bản này</span>
-                  </button>
+                <div class="cartoon-card p-4 space-y-2">
+                  <h3 class="text-sm font-extrabold flex items-center gap-1.5">
+                    <i data-lucide="history" class="w-4 h-4 text-slate-700 shrink-0"></i>
+                    <span>Nhật ký Lưu vết Chỉnh sửa</span>
+                  </h3>
+                  <div class="space-y-1.5 max-h-36 overflow-y-auto">
+                    ${state.revisionHistory
+                      .map(
+                        (h) => `
+                        <div class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] flex justify-between gap-2 font-semibold">
+                          <span>${escapeHtml(h.action)}</span>
+                          <span class="text-slate-500 shrink-0">${escapeHtml(h.timestamp)}</span>
+                        </div>
+                      `
+                      )
+                      .join('')}
+                  </div>
                 </div>
               </div>
 
-              <!-- Hộp xuất Phụ lục Minh bạch Sử dụng AI -->
-              <div class="cartoon-card bg-purple-100 p-4 sm:p-5 space-y-3">
-                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
-                  Xuất Phụ lục Minh bạch AI (Nộp kèm bài)
-                </h3>
+              <!-- Cột phải: Khung tự biên tập & Xuất phụ lục (không icon ở ô nhập) -->
+              <div class="lg:col-span-7 space-y-4">
+                <div class="cartoon-card p-4 sm:p-5 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-base sm:text-lg font-extrabold">
+                      Bài viết Hoàn thiện của Bạn
+                    </h3>
+                    <span class="px-2.5 py-0.5 rounded-full border-2 border-slate-900 text-xs font-extrabold ${
+                      stats.hasEdited ? 'bg-emerald-300' : 'bg-amber-200'
+                    }">
+                      ${stats.hasEdited ? 'Đã tự chỉnh sửa ✓' : 'Chưa sửa bản gốc'}
+                    </span>
+                  </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-xs font-extrabold text-slate-800 mb-1">Họ tên sinh viên</label>
+                  <textarea
+                    rows="13"
+                    oninput="state.editedDraft = this.value; document.getElementById('edited-word-count').textContent = (this.value.trim() ? this.value.trim().split(/\\s+/).length : 0) + ' từ';"
+                    class="cartoon-input w-full p-3.5 text-sm leading-relaxed font-medium overflow-y-auto"
+                  >${escapeHtml(state.editedDraft)}</textarea>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="edited-word-count" class="text-xs font-extrabold text-slate-600">${editedWords} từ</span>
+                    <button
+                      type="button"
+                      onclick="handleSaveRevisionSnapshot()"
+                      class="cartoon-btn bg-yellow-300 hover:bg-yellow-400 px-4 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <i data-lucide="save" class="w-4 h-4"></i>
+                      <span>Lưu vết phiên bản chỉnh sửa</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="cartoon-card bg-amber-200 p-4 sm:p-5 space-y-3">
+                  <h3 class="text-base sm:text-lg font-extrabold">
+                    Xuất Phụ lục Minh bạch AI
+                  </h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input
                       type="text"
                       value="${escapeHtml(state.studentName)}"
                       oninput="state.studentName = this.value"
-                      class="cartoon-input w-full px-3 py-2 text-xs sm:text-sm font-bold"
+                      placeholder="Họ và tên sinh viên"
+                      class="cartoon-input px-3 py-2 text-xs font-bold"
                     />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-extrabold text-slate-800 mb-1">Mã số sinh viên (MSSV)</label>
                     <input
                       type="text"
                       value="${escapeHtml(state.studentId)}"
                       oninput="state.studentId = this.value"
-                      class="cartoon-input w-full px-3 py-2 text-xs sm:text-sm font-bold"
+                      placeholder="Mã số sinh viên (MSSV)"
+                      class="cartoon-input px-3 py-2 text-xs font-bold"
                     />
                   </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onclick="copyTextSafe(generateIntegrityReport(), 'report', 'Đã sao chép toàn bộ Bài viết & Phụ lục Minh bạch AI!')"
-                    class="cartoon-btn bg-yellow-300 hover:bg-yellow-400 px-4 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <i data-lucide="${state.copiedId === 'report' ? 'check' : 'copy'}" class="w-4 h-4"></i>
-                    <span>${state.copiedId === 'report' ? 'Đã sao chép!' : 'Sao chép Bài & Phụ lục'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onclick="downloadIntegrityReport()"
-                    class="cartoon-btn bg-white hover:bg-slate-50 px-4 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <i data-lucide="download" class="w-4 h-4"></i>
-                    <span>Tải tệp (.txt)</span>
-                  </button>
+                  <div class="flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      onclick="copyTextSafe(generateIntegrityReport(), 'report', 'Đã chép toàn bộ bài viết & Phụ lục Liêm chính!')"
+                      class="cartoon-btn bg-emerald-300 hover:bg-emerald-400 px-4 py-2.5 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <i data-lucide="copy" class="w-4 h-4"></i>
+                      <span>${state.copiedId === 'report' ? 'Đã sao chép ✓' : 'Sao chép Bài & Phụ lục'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onclick="downloadIntegrityReportFile()"
+                      class="cartoon-btn bg-white hover:bg-slate-100 px-4 py-2.5 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <i data-lucide="download" class="w-4 h-4"></i>
+                      <span>Tải file .TXT</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onclick="state.currentStep = 2; render();"
+                class="cartoon-btn bg-white hover:bg-slate-100 px-4 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer"
+              >
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Quay lại Bước 2</span>
+              </button>
+              <button
+                type="button"
+                onclick="state.activeTab = 'evaluation'; render();"
+                class="cartoon-btn bg-yellow-300 hover:bg-yellow-400 px-4 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer"
+              >
+                <span>Xem Khung Đo lường A/B</span>
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
+        `;
+      }
 
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
-            <button
-              type="button"
-              onclick="setCurrentStep(2)"
-              class="cartoon-btn w-full sm:w-auto bg-white hover:bg-slate-100 px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <i data-lucide="arrow-left" class="w-4 h-4"></i>
-              <span>Quay lại Bước 2</span>
-            </button>
-            <button
-              type="button"
-              onclick="setActiveTab('evaluation')"
-              class="cartoon-btn w-full sm:w-auto bg-emerald-300 hover:bg-emerald-400 px-5 py-2.5 text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>Xem Kết quả Đo lường A/B</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderWorkspaceTab() {
-      let stepHtml = '';
-      if (state.currentStep === 0) stepHtml = renderStep0();
-      else if (state.currentStep === 1) stepHtml = renderStep1();
-      else if (state.currentStep === 2) stepHtml = renderStep2();
-      else stepHtml = renderStep3();
-
-      return `
-        <div class="flex-1 min-h-0 flex flex-col">
-          ${renderStepBar()}
-          ${stepHtml}
-        </div>
-      `;
+      return '';
     }
 
     function renderPromptsTab() {
       return `
-        <div class="space-y-4 sm:space-y-5 animate-pop">
-          <div class="cartoon-card bg-sky-100 p-4 sm:p-5">
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
-              Bộ 3 Prompt Phản Biện & Kiểm Chứng Học Thuật
-            </h2>
-            <p class="text-xs sm:text-sm font-bold text-slate-800 mt-1">
-              Thiết kế System Instruction ràng buộc AI đóng vai giảng viên phản biện và bộ lọc kiểm chứng — tuyệt đối không viết hộ bài.
+        <div class="space-y-4">
+          <div class="cartoon-card bg-amber-100 p-4 sm:p-5">
+            <h2 class="text-xl sm:text-2xl font-extrabold">Kho 3 Prompt Học Thuật Chuẩn Hóa</h2>
+            <p class="text-xs sm:text-sm font-semibold text-slate-800 mt-1">
+              Bộ câu lệnh ép AI đóng vai <strong>giảng viên phản biện & chuyên viên kiểm nguồn</strong>, tuyệt đối không viết hộ bài.
             </p>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             ${PROMPT_TEMPLATES.map(
               (tpl) => `
-              <div class="cartoon-card p-4 sm:p-5 flex flex-col justify-between space-y-4">
-                <div class="space-y-2.5">
-                  <span class="inline-block px-2.5 py-0.5 rounded-full border-2 border-slate-900 text-xs font-extrabold ${tpl.badgeColor}">
-                    ${escapeHtml(tpl.badge)}
+              <div class="cartoon-card p-4 sm:p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                  <span class="inline-block px-2.5 py-0.5 rounded-lg border-2 border-slate-900 text-xs font-extrabold ${tpl.badgeColor}">
+                    ${tpl.badge}
                   </span>
-                  <h3 class="text-lg font-extrabold text-slate-900">${escapeHtml(tpl.title)}</h3>
-                  <p class="text-xs font-semibold text-slate-700 leading-relaxed">${escapeHtml(tpl.description)}</p>
-
-                  <div>
-                    <div class="text-[11px] font-extrabold uppercase text-slate-600 mb-1">System Prompt:</div>
-                    <pre class="rounded-xl bg-slate-900 text-emerald-300 p-3 text-xs whitespace-pre-wrap font-mono leading-relaxed border-2 border-slate-900">${escapeHtml(
-                      tpl.systemPrompt
-                    )}</pre>
-                  </div>
-
-                  <div>
-                    <div class="text-[11px] font-extrabold uppercase text-slate-600 mb-1">User Prompt mẫu:</div>
-                    <pre class="rounded-xl bg-amber-50 text-slate-900 p-3 text-xs whitespace-pre-wrap font-mono leading-relaxed border-2 border-slate-900">${escapeHtml(
-                      tpl.userTemplate
-                    )}</pre>
-                  </div>
+                  <h3 class="text-base sm:text-lg font-extrabold">${tpl.title}</h3>
+                  <p class="text-xs font-semibold text-slate-700 leading-relaxed">${tpl.description}</p>
+                  <pre class="bg-slate-900 text-amber-100 p-3 rounded-xl text-[11px] whitespace-pre-wrap font-mono leading-relaxed">${escapeHtml(tpl.systemPrompt)}</pre>
                 </div>
 
                 <button
                   type="button"
-                  onclick="copyTextSafe(\`[SYSTEM]\n${escapeHtml(tpl.systemPrompt).replace(/`/g, '')}\n\n[USER]\n${escapeHtml(
-                    tpl.userTemplate
-                  ).replace(/`/g, '')}\`, '${tpl.id}', 'Đã chép trọn bộ Prompt!')"
-                  class="cartoon-btn w-full py-2.5 bg-yellow-300 hover:bg-yellow-400 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                  onclick="copyTextSafe('[SYSTEM]\\n' + ${JSON.stringify(tpl.systemPrompt)} + '\\n\\n[USER]\\n' + ${JSON.stringify(tpl.userTemplate)}, '${tpl.id}', 'Đã chép trọn bộ ${tpl.title}!')"
+                  class="cartoon-btn w-full py-2.5 bg-yellow-300 hover:bg-yellow-400 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <i data-lucide="${state.copiedId === tpl.id ? 'check' : 'copy'}" class="w-4 h-4"></i>
-                  <span>${state.copiedId === tpl.id ? 'Đã sao chép!' : 'Sao chép Prompt này'}</span>
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                  <span>${state.copiedId === tpl.id ? 'Đã chép Prompt ✓' : 'Sao chép Prompt'}</span>
                 </button>
               </div>
             `
@@ -1996,55 +1989,80 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
     }
 
     function renderEvaluationTab() {
-      const avgScore = (
-        Object.values(state.surveyScores).reduce((sum, v) => sum + Number(v), 0) / 5
-      ).toFixed(1);
-
+      const avgScore = (Object.values(state.surveyScores).reduce((a, b) => a + b, 0) / 5).toFixed(1);
       const questions = [
-        { key: 'timeliness', label: '1. Phản hồi nhanh và chỉ rõ lỗ hổng cấu trúc' },
-        { key: 'rubricClarity', label: '2. Đối chiếu sát Rubric, giúp tránh lạc đề' },
-        { key: 'hallucinationAwareness', label: '3. Bảng Cờ giúp bắt lỗi số liệu/nguồn AI bịa' },
-        { key: 'academicIntegrity', label: '4. Thúc đẩy tự sửa bài, chống đạo văn AI' },
-        { key: 'easeOfUse', label: '5. Giao diện trực quan, dễ dùng cho sinh viên' }
+        { key: 'timeliness', label: '1. Phản hồi nhanh & chỉ rõ điểm yếu cấu trúc' },
+        { key: 'rubricClarity', label: '2. Bám sát Rubric, tránh lạc đề hiệu quả' },
+        { key: 'hallucinationAwareness', label: '3. Bảng Cờ bắt đúng số liệu thiếu nguồn' },
+        { key: 'academicIntegrity', label: '4. Thúc đẩy tự biên tập, không lạm dụng AI' },
+        { key: 'easeOfUse', label: '5. Giao diện dễ dùng, thực dụng cho sinh viên' }
       ];
 
       return `
-        <div class="space-y-4 sm:space-y-5 animate-pop">
-          <div class="cartoon-card bg-emerald-100 p-4 sm:p-5">
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
-              Bộ Khung Đo Lường & Thử Nghiệm Đối Chứng (A/B Testing)
-            </h2>
-            <p class="text-xs sm:text-sm font-bold text-slate-800 mt-1">
-              So sánh thực nghiệm giữa Nhóm Đối chứng (dùng AI tự do / viết truyền thống) và Nhóm Thực nghiệm (sử dụng quy trình Human-in-the-Loop 3 bước).
-            </p>
+        <div class="space-y-4">
+          <div class="cartoon-card bg-emerald-100 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold">Bộ Khung Đo Lường & Thử Nghiệm Đối Chứng (A/B)</h2>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 mt-1">
+                  So sánh thực nghiệm giữa <strong>Nhóm Đối chứng (n=30)</strong> và <strong>Nhóm Thực nghiệm dùng ScholarVerify AI (n=30)</strong>.
+                </p>
+              </div>
+
+              <a
+                href="${GOOGLE_FORM_URL}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="cartoon-btn bg-yellow-300 hover:bg-yellow-400 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              >
+                <i data-lucide="message-square-plus" class="w-4 h-4"></i>
+                <span>Gửi ý kiến đóng góp (Google Form)</span>
+              </a>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+              <div class="cartoon-card-sm bg-white p-3">
+                <div class="text-[11px] font-extrabold text-indigo-700 uppercase">Tính kịp thời</div>
+                <div class="text-xl sm:text-2xl font-cartoon font-extrabold mt-1">&lt; 45 giây</div>
+              </div>
+              <div class="cartoon-card-sm bg-white p-3">
+                <div class="text-[11px] font-extrabold text-emerald-700 uppercase">Độ xác thực nguồn</div>
+                <div class="text-xl sm:text-2xl font-cartoon font-extrabold mt-1">96.2%</div>
+              </div>
+              <div class="cartoon-card-sm bg-white p-3">
+                <div class="text-[11px] font-extrabold text-amber-700 uppercase">Điểm Rubric TB</div>
+                <div class="text-xl sm:text-2xl font-cartoon font-extrabold mt-1">+1.50 điểm</div>
+              </div>
+              <div class="cartoon-card-sm bg-white p-3">
+                <div class="text-[11px] font-extrabold text-rose-700 uppercase">Giảm đạo văn AI</div>
+                <div class="text-xl sm:text-2xl font-cartoon font-extrabold mt-1">-81.5%</div>
+              </div>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-            <!-- Bảng đối chứng (7 cột) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-7 cartoon-card p-4 sm:p-5 space-y-3">
-              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
-                Kết quả Thử nghiệm Đối chứng (N = 60 sinh viên)
-              </h3>
-              <div class="overflow-x-auto rounded-xl border-2 border-slate-900">
-                <table class="w-full text-left border-collapse text-xs">
+              <h3 class="text-base sm:text-lg font-extrabold">Bảng Số Liệu Đối Chứng Thực Nghiệm</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr class="bg-yellow-300 border-b-2 border-slate-900 text-slate-900">
-                      <th class="p-3 font-extrabold">Chỉ số đo lường</th>
-                      <th class="p-3 font-extrabold">Nhóm Đối chứng</th>
-                      <th class="p-3 font-extrabold">Nhóm Thực nghiệm</th>
-                      <th class="p-3 font-extrabold">Cải thiện</th>
+                    <tr class="border-b-2 border-slate-900 bg-amber-100">
+                      <th class="p-2.5 font-extrabold">Chỉ số đo</th>
+                      <th class="p-2.5 font-extrabold">Nhóm Đối chứng</th>
+                      <th class="p-2.5 font-extrabold">Nhóm Thực nghiệm</th>
+                      <th class="p-2.5 font-extrabold">Hiệu quả</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y-2 divide-slate-200 bg-white">
+                  <tbody class="divide-y divide-slate-200 font-semibold">
                     ${EXPERIMENT_DATA.map(
-                      (row) => `
+                      (r) => `
                       <tr>
-                        <td class="p-3 font-extrabold text-slate-900">${escapeHtml(row.metric)}</td>
-                        <td class="p-3 font-semibold text-slate-600">${escapeHtml(row.control)}</td>
-                        <td class="p-3 font-extrabold text-indigo-900">${escapeHtml(row.experimental)}</td>
-                        <td class="p-3">
-                          <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-200 border border-slate-900 font-extrabold text-slate-900">
-                            ${escapeHtml(row.gain)}
+                        <td class="p-2.5 font-extrabold">${r.metric}</td>
+                        <td class="p-2.5 text-slate-600">${r.control}</td>
+                        <td class="p-2.5 text-indigo-900 font-extrabold">${r.experimental}</td>
+                        <td class="p-2.5">
+                          <span class="px-2 py-0.5 rounded-lg bg-emerald-200 border border-slate-900 font-extrabold whitespace-nowrap">
+                            ${r.gain}
                           </span>
                         </td>
                       </tr>
@@ -2055,17 +2073,8 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
               </div>
             </div>
 
-            <!-- Phiếu khảo sát nhanh thang Likert 1-5 (5 cột) -->
-            <div class="lg:col-span-5 cartoon-card p-4 sm:p-5 space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
-                  Phiếu Khảo Sát Trải Nghiệm
-                </h3>
-                <span class="px-2.5 py-0.5 rounded-full bg-yellow-300 border-2 border-slate-900 text-xs font-extrabold">
-                  TB: ${avgScore}/5.0
-                </span>
-              </div>
-
+            <div class="lg:col-span-5 cartoon-card p-4 sm:p-5 space-y-3.5">
+              <h3 class="text-base sm:text-lg font-extrabold">Phiếu Khảo Sát Nhanh (Likert 1–5)</h3>
               <div class="space-y-3 text-xs">
                 ${questions
                   .map(
@@ -2095,13 +2104,25 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
                   .join('')}
               </div>
 
-              <button
-                type="button"
-                onclick="state.surveySubmitted = true; render(); showToast('success', 'Đã ghi nhận phiếu đánh giá thử nghiệm!');"
-                class="cartoon-btn w-full py-2.5 bg-emerald-300 hover:bg-emerald-400 text-xs sm:text-sm font-extrabold cursor-pointer"
-              >
-                ${state.surveySubmitted ? `✓ Đã lưu đánh giá (${avgScore}/5.0)` : 'Gửi phiếu đánh giá'}
-              </button>
+              <div class="space-y-2.5">
+                <button
+                  type="button"
+                  onclick="state.surveySubmitted = true; render(); showToast('success', 'Đã ghi nhận phiếu đánh giá thử nghiệm!');"
+                  class="cartoon-btn w-full py-2.5 bg-emerald-300 hover:bg-emerald-400 text-xs sm:text-sm font-extrabold cursor-pointer"
+                >
+                  ${state.surveySubmitted ? `✓ Đã lưu đánh giá (${avgScore}/5.0)` : 'Gửi phiếu đánh giá'}
+                </button>
+
+                <a
+                  href="${GOOGLE_FORM_URL}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="cartoon-btn w-full py-2.5 bg-purple-200 hover:bg-purple-300 text-xs sm:text-sm font-extrabold text-slate-900 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                  <span>Mở Google Form đóng góp ý kiến</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
