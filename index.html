@@ -582,6 +582,7 @@
       studentId: 'SV20230418',
       showMembersModal: false,
       showAccountMenu: false,
+      showMobileMenu: false,
       puterUser: null,
       surveyScores: {
         timeliness: 5,
@@ -1213,8 +1214,11 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
             src="owl.jpg"
             alt="Logo Cú Mèo"
             class="w-full h-full rounded-full object-cover"
-            onerror="this.parentElement.style.display='none';"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
           />
+          <span class="hidden items-center justify-center font-handwriting font-bold text-sm sm:text-base text-purple-900">
+            🦉
+          </span>
         </div>
       `;
     }
@@ -1544,7 +1548,7 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
               <span class="w-3.5 h-3.5 rounded-full bg-[#f3ead5] border-2 border-slate-900"></span>
             </div>
 
-            <!-- Phần 1: Logo USSH + Cú mèo trong khung tròn đồng bộ + Bút chì vẽ đúng từng nét chữ "ScholarVerify AI" -->
+            <!-- Phần 1: Logo USSH (khung tròn) + Cú mèo (khung tròn) + Bút chì vẽ đúng từng nét chữ "ScholarVerify AI" -->
             <div class="flex flex-col items-center text-center space-y-2 sm:pl-4">
               <div class="flex items-center justify-center gap-3 intro-fade-in" style="animation-delay: 0.1s;">
                 ${renderLogoSlot()}
@@ -1834,31 +1838,32 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
 
       header.innerHTML = `
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2.5">
-            <!-- Logo USSH + Cú mèo khung tròn đồng bộ + Tên viết tay -->
+          <div class="flex items-center justify-between gap-2">
+            <!-- Logo USSH (khung tròn) + Cú mèo (khung tròn) + Tên viết tay -->
             <div class="flex items-center gap-2 sm:gap-3 min-w-0">
               ${renderLogoSlot()}
               ${renderPurpleGraduationOwlSVG()}
               <div class="min-w-0">
-                <h1 class="font-handwriting text-lg sm:text-2xl font-bold text-slate-950 leading-tight truncate">
+                <h1 class="font-handwriting text-base sm:text-2xl font-bold text-slate-950 leading-tight truncate">
                   ScholarVerify AI
                 </h1>
-                <p class="font-handwriting text-xs sm:text-sm font-semibold text-purple-900 truncate">
+                <p class="font-handwriting text-[11px] sm:text-sm font-semibold text-purple-900 truncate">
                   Sản phẩm của nhóm 27 - USSH
                 </p>
               </div>
             </div>
 
             <!-- Thanh điều hướng Tab + Nút Thành viên + Avatar góc phải -->
-            <div class="flex items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
-              <nav class="flex items-center gap-1.5 overflow-x-auto py-0.5">
+            <div class="flex items-center gap-2 shrink-0">
+              <!-- Menu Desktop (ẩn trên điện thoại nhỏ) -->
+              <nav class="hidden md:flex items-center gap-1.5 py-0.5">
                 ${tabs
                   .map((tab) => {
                     const active = state.activeTab === tab.id;
                     return `
                       <button
                         type="button"
-                        onclick="state.activeTab = '${tab.id}'; render();"
+                        onclick="state.activeTab = '${tab.id}'; state.showMobileMenu = false; render();"
                         class="cartoon-btn px-3 py-1.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                           active
                             ? 'bg-yellow-300 text-slate-950'
@@ -1873,20 +1878,73 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
                   .join('')}
               </nav>
 
-              <div class="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onclick="state.showMembersModal = true; renderMembersModal();"
-                  class="cartoon-btn px-3 py-1.5 bg-purple-200 hover:bg-purple-300 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-                >
-                  <i data-lucide="users" class="w-4 h-4"></i>
-                  <span>Thành viên</span>
-                </button>
+              <button
+                type="button"
+                onclick="state.showMembersModal = true; state.showMobileMenu = false; renderMembersModal();"
+                class="hidden md:flex cartoon-btn px-3 py-1.5 bg-purple-200 hover:bg-purple-300 text-slate-950 text-xs sm:text-sm font-extrabold items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <i data-lucide="users" class="w-4 h-4"></i>
+                <span>Thành viên</span>
+              </button>
 
-                ${renderAccountAvatarButton()}
-              </div>
+              <!-- Nút Menu thu gọn cho phiên bản điện thoại -->
+              <button
+                type="button"
+                data-mobile-menu-toggle
+                onclick="state.showMobileMenu = !state.showMobileMenu; state.showAccountMenu = false; renderHeader(); if(window.lucide) window.lucide.createIcons(); syncFixedHeaderOffset();"
+                aria-label="Mở menu điều hướng"
+                class="md:hidden cartoon-btn px-2.5 py-1.5 ${
+                  state.showMobileMenu ? 'bg-yellow-300' : 'bg-white hover:bg-amber-50'
+                } text-slate-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+              >
+                <i data-lucide="${state.showMobileMenu ? 'x' : 'menu'}" class="w-4 h-4"></i>
+                <span>Menu</span>
+              </button>
+
+              ${renderAccountAvatarButton()}
             </div>
           </div>
+
+          <!-- Bảng Menu thả xuống gọn gàng trên điện thoại -->
+          ${
+            state.showMobileMenu
+              ? `
+              <div
+                data-mobile-menu-panel
+                class="md:hidden mt-2.5 pt-2.5 border-t-2 border-slate-900 grid grid-cols-2 gap-2 animate-pop"
+              >
+                ${tabs
+                  .map((tab) => {
+                    const active = state.activeTab === tab.id;
+                    return `
+                      <button
+                        type="button"
+                        onclick="state.activeTab = '${tab.id}'; state.showMobileMenu = false; render();"
+                        class="cartoon-btn px-3 py-2 text-xs font-extrabold flex items-center gap-2 text-left cursor-pointer ${
+                          active
+                            ? 'bg-yellow-300 text-slate-950'
+                            : 'bg-white hover:bg-amber-50 text-slate-800'
+                        }"
+                      >
+                        <i data-lucide="${tab.icon}" class="w-4 h-4 shrink-0"></i>
+                        <span class="truncate">${tab.label}</span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+
+                <button
+                  type="button"
+                  onclick="state.showMembersModal = true; state.showMobileMenu = false; renderMembersModal();"
+                  class="cartoon-btn px-3 py-2 bg-purple-200 hover:bg-purple-300 text-slate-950 text-xs font-extrabold flex items-center gap-2 text-left cursor-pointer"
+                >
+                  <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                  <span class="truncate">Thành viên Nhóm 27</span>
+                </button>
+              </div>
+            `
+              : ''
+          }
         </div>
       `;
       restoreClickedButtonBlinkAfterRender();
@@ -2597,35 +2655,55 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
       ).toFixed(1);
 
       return `
-        <div class="space-y-5">
-          <!-- Thẻ tiêu đề đầu trang gọn gàng, không chèn nút phụ gây rối -->
-          <div class="cartoon-card washi-tape washi-tape-mint p-4 sm:p-6">
-            <div class="flex flex-wrap items-center gap-2 mb-1.5">
-              <span class="px-2.5 py-0.5 rounded-md bg-emerald-200 border border-slate-900 text-xs font-extrabold text-slate-950">
-                Thực nghiệm Đối chứng • A/B Testing
-              </span>
-              <span class="px-2.5 py-0.5 rounded-md bg-purple-100 border border-slate-900 text-xs font-extrabold text-purple-950">
-                Nhóm 27 - USSH
-              </span>
+        <div class="space-y-3">
+          <!-- KHU VỰC ĐẦU TRANG: GỬI Ý KIẾN ĐÓNG GÓP QUA GOOGLE FORM -->
+          <div class="cartoon-card washi-tape washi-tape-pink bg-amber-100/95 p-3.5 sm:p-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-yellow-300 border-2 border-slate-900 shadow-[2.5px_2.5px_0px_#1e293b] flex items-center justify-center shrink-0">
+                  <i data-lucide="message-square-heart" class="w-6 h-6 text-slate-950"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                    <span class="px-2 py-0.5 rounded bg-white border border-slate-900 text-[10px] font-extrabold uppercase text-purple-900">
+                      Khảo sát & Góp ý Sản phẩm
+                    </span>
+                    <span class="px-2 py-0.5 rounded bg-emerald-200 border border-slate-900 text-[10px] font-extrabold text-slate-950">
+                      Nhóm 27 - USSH
+                    </span>
+                  </div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-950 leading-snug">
+                    Gửi Ý Kiến Đóng Góp Thực Tế Cho Nhóm 27 - USSH
+                  </h2>
+                  <p class="text-xs font-semibold text-slate-800 line-clamp-2">
+                    Nhận xét của bạn giúp nhóm hoàn thiện báo cáo nghiên cứu và nâng cấp ScholarVerify AI.
+                  </p>
+                </div>
+              </div>
+
+              <a
+                href="${GOOGLE_FORM_URL}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="cartoon-btn w-full lg:w-auto px-5 py-2.5 bg-yellow-300 hover:bg-yellow-400 text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              >
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Gửi Đóng Góp Qua Google Form</span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5 opacity-80"></i>
+              </a>
             </div>
-            <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900">
-              Bộ Khung Đo Lường & Thử Nghiệm Đối Chứng Hiệu Quả
-            </h2>
-            <p class="text-xs sm:text-sm font-semibold text-slate-700 mt-1 max-w-3xl leading-relaxed">
-              So sánh định lượng giữa nhóm sinh viên viết truyền thống / dùng AI tự do và nhóm áp dụng quy trình kiểm chứng chéo Human-in-the-Loop 3 bước.
-            </p>
           </div>
 
-          <!-- Lưới 2 cột cân bằng chiều cao: Bảng đối chứng & Phiếu khảo sát nhanh -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            <div class="lg:col-span-7 cartoon-card p-4 sm:p-5 flex flex-col justify-between space-y-4">
-              <div class="space-y-3">
+          <!-- Lưới 2 cột sát gọn: Bảng đối chứng & Phiếu khảo sát nhanh -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <div class="lg:col-span-7 cartoon-card p-3.5 sm:p-4 flex flex-col justify-between space-y-2.5">
+              <div class="space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                    <i data-lucide="bar-chart-2" class="w-5 h-5 text-purple-700 shrink-0"></i>
-                    <span>Bảng So Sánh Đối Chứng</span>
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="bar-chart-2" class="w-4 h-4 text-purple-700 shrink-0"></i>
+                    <span>Bảng So Sánh Đối Chứng (A/B Testing)</span>
                   </h3>
-                  <span class="px-2.5 py-0.5 rounded-full bg-amber-200 border border-slate-900 text-xs font-extrabold text-slate-900">
+                  <span class="px-2 py-0.5 rounded-full bg-amber-200 border border-slate-900 text-[11px] font-extrabold text-slate-900">
                     N = 60 sinh viên
                   </span>
                 </div>
@@ -2634,21 +2712,21 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
                   <table class="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr class="border-b-2 border-slate-900 bg-amber-100 text-slate-900">
-                        <th class="py-2.5 px-3 font-extrabold">Tiêu chí đo lường</th>
-                        <th class="py-2.5 px-3 font-extrabold">Nhóm Đối chứng</th>
-                        <th class="py-2.5 px-3 font-extrabold text-purple-900">Nhóm Thực nghiệm</th>
-                        <th class="py-2.5 px-3 font-extrabold text-emerald-900">Cải thiện</th>
+                        <th class="py-2 px-2.5 font-extrabold">Tiêu chí đo lường</th>
+                        <th class="py-2 px-2.5 font-extrabold">Nhóm Đối chứng</th>
+                        <th class="py-2 px-2.5 font-extrabold text-purple-900">Nhóm Thực nghiệm</th>
+                        <th class="py-2 px-2.5 font-extrabold text-emerald-900">Cải thiện</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 font-semibold">
                       ${EXPERIMENT_DATA.map(
                         (row) => `
                         <tr class="hover:bg-amber-50/50 transition-colors">
-                          <td class="py-3 px-3 font-extrabold text-slate-900 align-middle">${escapeHtml(row.metric)}</td>
-                          <td class="py-3 px-3 text-slate-700 align-middle">${escapeHtml(row.control)}</td>
-                          <td class="py-3 px-3 font-extrabold text-purple-950 align-middle">${escapeHtml(row.experimental)}</td>
-                          <td class="py-3 px-3 align-middle">
-                            <span class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-emerald-200 border border-slate-900 text-[11px] font-extrabold text-emerald-950">
+                          <td class="py-2 px-2.5 font-extrabold text-slate-900 align-middle">${escapeHtml(row.metric)}</td>
+                          <td class="py-2 px-2.5 text-slate-700 align-middle">${escapeHtml(row.control)}</td>
+                          <td class="py-2 px-2.5 font-extrabold text-purple-950 align-middle">${escapeHtml(row.experimental)}</td>
+                          <td class="py-2 px-2.5 align-middle">
+                            <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-md bg-emerald-200 border border-slate-900 text-[11px] font-extrabold text-emerald-950">
                               ${escapeHtml(row.gain)}
                             </span>
                           </td>
@@ -2660,42 +2738,42 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
                 </div>
               </div>
 
-              <div class="p-3 rounded-xl bg-amber-50 border-2 border-slate-900 text-xs font-bold text-slate-800 leading-relaxed">
-                Ghi chú thực nghiệm: Hai nhóm thực hiện cùng một đề bài tiểu luận (1.500 từ) trong 48 giờ và được giảng viên chấm mù (blind grading) theo cùng bộ Rubric.
+              <div class="p-2.5 rounded-xl bg-amber-50 border-2 border-slate-900 text-[11px] sm:text-xs font-bold text-slate-800 leading-snug">
+                Ghi chú thực nghiệm: Hai nhóm thực hiện cùng đề bài tiểu luận (1.500 từ) trong 48 giờ và được giảng viên chấm mù theo cùng Rubric.
               </div>
             </div>
 
-            <div class="lg:col-span-5 cartoon-card p-4 sm:p-5 flex flex-col justify-between space-y-4">
-              <div class="space-y-3">
+            <div class="lg:col-span-5 cartoon-card p-3.5 sm:p-4 flex flex-col justify-between space-y-2.5">
+              <div class="space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                    <i data-lucide="clipboard-list" class="w-5 h-5 text-emerald-700 shrink-0"></i>
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="clipboard-list" class="w-4 h-4 text-emerald-700 shrink-0"></i>
                     <span>Phiếu Khảo Sát Nhanh</span>
                   </h3>
-                  <span class="px-2.5 py-0.5 rounded-full bg-purple-100 border border-slate-900 text-xs font-extrabold text-purple-950">
+                  <span class="px-2 py-0.5 rounded-full bg-purple-100 border border-slate-900 text-[11px] font-extrabold text-purple-950">
                     Thang 1–5
                   </span>
                 </div>
 
-                <div class="space-y-3 text-xs">
+                <div class="space-y-2 text-xs">
                   ${questions
                     .map(
                       (q) => `
-                      <div class="space-y-1.5">
-                        <div class="flex items-start justify-between gap-2 font-bold text-slate-800">
-                          <span class="leading-snug">${escapeHtml(q.label)}</span>
-                          <span class="shrink-0 px-2 py-0.5 rounded-md bg-purple-100 border border-slate-900 text-[11px] font-extrabold text-purple-950">
+                      <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-2 font-bold text-slate-800">
+                          <span class="leading-tight">${escapeHtml(q.label)}</span>
+                          <span class="shrink-0 px-1.5 py-0.5 rounded bg-purple-100 border border-slate-900 text-[10px] font-extrabold text-purple-950">
                             ${state.surveyScores[q.key]}/5
                           </span>
                         </div>
-                        <div class="grid grid-cols-5 gap-1.5">
+                        <div class="grid grid-cols-5 gap-1">
                           ${[1, 2, 3, 4, 5]
                             .map(
                               (num) => `
                               <button
                                 type="button"
                                 onclick="state.surveyScores['${q.key}'] = ${num}; render();"
-                                class="cartoon-btn py-1.5 font-extrabold cursor-pointer ${
+                                class="cartoon-btn py-1 font-extrabold cursor-pointer ${
                                   state.surveyScores[q.key] === num
                                     ? 'bg-yellow-300 text-slate-950'
                                     : 'bg-white hover:bg-amber-50 text-slate-700'
@@ -2714,11 +2792,11 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
                 </div>
               </div>
 
-              <div class="pt-1">
+              <div class="pt-0.5">
                 <button
                   type="button"
                   onclick="state.surveySubmitted = true; render(); showToast('success', 'Đã ghi nhận đánh giá trải nghiệm (Điểm TB: ${avgScore}/5.0)!');"
-                  class="cartoon-btn w-full py-2.5 px-4 bg-emerald-300 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                  class="cartoon-btn w-full py-2 px-3 bg-emerald-300 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                   <span>
@@ -2730,39 +2808,6 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
                   </span>
                 </button>
               </div>
-            </div>
-          </div>
-
-          <!-- KHU VỰC LỚN DƯỚI CÙNG: GỬI Ý KIẾN ĐÓNG GÓP QUA GOOGLE FORM -->
-          <div class="cartoon-card washi-tape washi-tape-pink bg-amber-100/95 p-5 sm:p-7">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-              <div class="flex items-start gap-4">
-                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-yellow-300 border-[2.5px] border-slate-900 shadow-[3px_3px_0px_#1e293b] flex items-center justify-center shrink-0">
-                  <i data-lucide="message-square-heart" class="w-7 h-7 sm:w-8 sm:h-8 text-slate-950"></i>
-                </div>
-                <div class="space-y-1">
-                  <span class="inline-block px-2.5 py-0.5 rounded-md bg-white border border-slate-900 text-[11px] font-extrabold uppercase tracking-wider text-purple-900">
-                    Khảo sát & Góp ý Sản phẩm
-                  </span>
-                  <h3 class="text-lg sm:text-xl font-extrabold text-slate-950">
-                    Gửi Ý Kiến Đóng Góp Thực Tế Cho Nhóm 27 - USSH
-                  </h3>
-                  <p class="text-xs sm:text-sm font-semibold text-slate-800 max-w-2xl leading-relaxed">
-                    Mọi nhận xét của bạn về trải nghiệm phản biện và kiểm chứng học thuật sẽ giúp nhóm hoàn thiện báo cáo nghiên cứu và nâng cấp ScholarVerify AI tốt hơn.
-                  </p>
-                </div>
-              </div>
-
-              <a
-                href="${GOOGLE_FORM_URL}"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="cartoon-btn w-full lg:w-auto px-7 py-4 bg-yellow-300 hover:bg-yellow-400 text-slate-950 text-base sm:text-lg font-extrabold inline-flex items-center justify-center gap-3 shrink-0 cursor-pointer"
-              >
-                <i data-lucide="send" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-                <span>Gửi Đóng Góp Qua Google Form</span>
-                <i data-lucide="external-link" class="w-4 h-4 sm:w-5 sm:h-5 opacity-80"></i>
-              </a>
             </div>
           </div>
         </div>
@@ -2826,6 +2871,16 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
         state.showAccountMenu = false;
         renderHeader();
         if (window.lucide) window.lucide.createIcons();
+      }
+      if (
+        state.showMobileMenu &&
+        !e.target.closest('[data-mobile-menu-panel]') &&
+        !e.target.closest('[data-mobile-menu-toggle]')
+      ) {
+        state.showMobileMenu = false;
+        renderHeader();
+        if (window.lucide) window.lucide.createIcons();
+        syncFixedHeaderOffset();
       }
     });
 
