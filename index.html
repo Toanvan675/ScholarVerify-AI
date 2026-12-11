@@ -136,6 +136,38 @@
       box-shadow: 3px 3.5px 0px #1e293b;
     }
 
+    /* Tờ giấy note vàng chân thực với dải keo phía trên, dòng kẻ ngang và góc giấy uốn cong */
+    .sticky-note-yellow {
+      position: relative;
+      background-color: #fef08a;
+      background-image:
+        linear-gradient(180deg, rgba(234, 179, 8, 0.34) 0px, rgba(234, 179, 8, 0.34) 36px, transparent 36px),
+        repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(180, 83, 9, 0.18) 32px),
+        linear-gradient(160deg, #fef08a 0%, #fef9c3 56%, #fde047 100%);
+      border: 2.5px solid #1e293b;
+      border-radius: 3px 3px 30px 4px;
+      box-shadow:
+        0 14px 22px -10px rgba(30, 41, 59, 0.38),
+        4px 5px 0px #1e293b;
+      transform: rotate(-0.85deg);
+    }
+
+    .sticky-note-yellow::after {
+      content: '';
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #fde047 45%, #eab308 100%);
+      border-top: 2.5px solid #1e293b;
+      border-left: 2.5px solid #1e293b;
+      border-top-left-radius: 6px;
+      border-bottom-right-radius: 26px;
+      box-shadow: -2px -2px 5px rgba(30, 41, 59, 0.16);
+      pointer-events: none;
+    }
+
     /* Miếng băng dính Washi Tape trang trí trên đầu thẻ giấy note */
     .washi-tape {
       position: relative;
@@ -1643,43 +1675,31 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
             <!-- Phần 2: Giấy note vàng dán nổi nêu rõ mục đích nhân văn & liêm chính của web -->
             <div
               id="intro-note-box"
-              class="cartoon-card-sm washi-tape washi-tape-pink bg-yellow-100 p-4 sm:p-5 space-y-2.5 sm:ml-4 relative"
+              class="sticky-note-yellow washi-tape washi-tape-pink pt-2 pb-7 pl-4 pr-7 sm:pt-2.5 sm:pb-8 sm:pl-6 sm:pr-9 space-y-3 sm:ml-4 relative"
             >
               <!-- Cây bút chì viết từng chữ sứ mệnh trên tờ giấy note -->
               <div id="intro-pencil-note" class="pencil-cursor" style="opacity: 0;">
                 ${renderPencilSVG()}
               </div>
 
-              <div class="flex items-center justify-end gap-2">
-                <span class="text-xs font-extrabold text-slate-600">Note #01</span>
+              <div class="flex items-center justify-between gap-2 pb-1">
+                <span class="text-xs font-extrabold text-amber-950/80 flex items-center gap-1">
+                  <span>📌</span>
+                  <span>Ghi chú mục đích</span>
+                </span>
+                <span class="text-xs font-extrabold text-amber-950/75">Note #01</span>
               </div>
 
-              <p id="intro-mission-1" class="font-sketch text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
+              <p id="intro-mission-1" class="font-sketch text-base sm:text-lg font-bold text-slate-900 leading-8">
                 ${splitTextToSketchSpans(missionLine1)}
               </p>
 
-              <p id="intro-mission-2" class="font-sketch text-base sm:text-lg font-bold text-emerald-900 leading-relaxed">
+              <p id="intro-mission-2" class="font-sketch text-base sm:text-lg font-bold text-emerald-950 leading-8">
                 ${splitTextToSketchSpans(missionLine2)}
               </p>
             </div>
 
-            <!-- Phần 3: 3 mảnh giấy note nhỏ tóm tắt giá trị & nút mở sổ tay -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:pl-4">
-              <div class="cartoon-card-sm bg-emerald-100 p-2.5 text-center -rotate-1">
-                <div class="font-sketch text-xs sm:text-sm font-extrabold text-slate-900">1. Soi Rubric chuẩn</div>
-                <div class="text-[11px] font-bold text-slate-700">Chống lệch đề bài</div>
-              </div>
-              <div class="cartoon-card-sm bg-rose-100 p-2.5 text-center rotate-1">
-                <div class="font-sketch text-xs sm:text-sm font-extrabold text-slate-900">2. Bắt lỗi số liệu</div>
-                <div class="text-[11px] font-bold text-slate-700">Chống AI bịa nguồn</div>
-              </div>
-              <div class="cartoon-card-sm bg-sky-100 p-2.5 text-center -rotate-1">
-                <div class="font-sketch text-xs sm:text-sm font-extrabold text-slate-900">3. Tự tay biên tập</div>
-                <div class="text-[11px] font-bold text-slate-700">Giữ liêm chính 100%</div>
-              </div>
-            </div>
-
-            <div class="pt-1 flex flex-col items-center sm:pl-4">
+            <div class="pt-2 flex flex-col items-center sm:pl-4">
               <button
                 type="button"
                 onclick="dismissIntroScreen()"
