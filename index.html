@@ -561,32 +561,10 @@
       }
     ];
 
-    const EXPERIMENT_DATA = [
-      {
-        metric: 'Thời gian nhận phản hồi đầu tiên',
-        control: '4.5 ngày (chờ giảng viên)',
-        experimental: '< 45 giây (AI + tự kiểm chứng)',
-        gain: 'Giảm 99% thời gian chờ'
-      },
-      {
-        metric: 'Tỷ lệ số liệu & trích dẫn xác thực',
-        control: '58.4% (nhiều nguồn AI bịa)',
-        experimental: '96.2% (qua Bảng Cờ Bước 2)',
-        gain: '+37.8% độ tin cậy'
-      },
-      {
-        metric: 'Điểm Rubric trung bình (thang 10)',
-        control: '6.85 ± 0.72',
-        experimental: '8.35 ± 0.54 (p < 0.01)',
-        gain: '+1.50 điểm chất lượng'
-      },
-      {
-        metric: 'Tỷ lệ sao chép nguyên văn từ AI',
-        control: '46.0% (lạm dụng AI)',
-        experimental: '8.5% (tự biên tập Bước 3)',
-        gain: 'Giảm 81.5% rủi ro đạo văn'
-      }
-    ];
+    const PROJECT_LINKS = {
+      videoUrl: 'https://youtu.be/BMaI1r2Kqjg?si=tQiamonF2XFrvoPX',
+      videoEmbedUrl: 'https://www.youtube.com/embed/BMaI1r2Kqjg'
+    };
 
     // =========================================================================
     // 2. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG (STATE)
@@ -615,15 +593,7 @@
       showMembersModal: false,
       showAccountMenu: false,
       showMobileMenu: false,
-      puterUser: null,
-      surveyScores: {
-        timeliness: 5,
-        rubricClarity: 5,
-        hallucinationAwareness: 5,
-        academicIntegrity: 4,
-        easeOfUse: 5
-      },
-      surveySubmitted: false
+      puterUser: null
     };
 
     let toastTimer = null;
@@ -1853,7 +1823,7 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
       const tabs = [
         { id: 'workspace', label: 'Soi Bài & Sửa Lỗi', icon: 'wand-2' },
         { id: 'prompts', label: 'Bộ Prompt Mẫu', icon: 'terminal' },
-        { id: 'evaluation', label: 'Đo lường A/B', icon: 'bar-chart-3' }
+        { id: 'info', label: 'Thông tin', icon: 'info' }
       ];
 
       header.innerHTML = `
@@ -2609,10 +2579,10 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
             </button>
             <button
               type="button"
-              onclick="state.activeTab = 'evaluation'; render();"
+              onclick="state.activeTab = 'info'; render();"
               class="cartoon-btn px-5 py-2 bg-purple-200 hover:bg-purple-300 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer"
             >
-              Sang Khung Đo lường A/B →
+              Sang mục Thông tin →
             </button>
           </div>
         </div>
@@ -2661,42 +2631,133 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
       `;
     }
 
-    function renderEvaluationTab() {
-      const questions = [
-        { key: 'timeliness', label: '1. Phản hồi kịp thời và chỉ rõ điểm yếu cấu trúc' },
-        { key: 'rubricClarity', label: '2. Đối chiếu sát với Rubric, tránh lạc đề' },
-        { key: 'hallucinationAwareness', label: '3. Bảng Cờ giúp phát hiện số liệu AI thiếu nguồn' },
-        { key: 'academicIntegrity', label: '4. Quy trình 3 bước thúc đẩy tự biên tập, không ỷ lại' },
-        { key: 'easeOfUse', label: '5. Giao diện trực quan, dễ sử dụng với sinh viên' }
-      ];
-
-      const avgScore = (
-        Object.values(state.surveyScores).reduce((a, b) => a + b, 0) / questions.length
-      ).toFixed(1);
-
+    function renderInfoTab() {
       return `
-        <div class="space-y-3">
-          <!-- KHU VỰC ĐẦU TRANG: GỬI Ý KIẾN ĐÓNG GÓP QUA GOOGLE FORM -->
-          <div class="cartoon-card washi-tape washi-tape-pink bg-amber-100/95 p-3.5 sm:p-4">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-yellow-300 border-2 border-slate-900 shadow-[2.5px_2.5px_0px_#1e293b] flex items-center justify-center shrink-0">
-                  <i data-lucide="message-square-heart" class="w-6 h-6 text-slate-950"></i>
+        <div class="space-y-5">
+          <!-- MỤC 1 (ĐẦU TRANG): VIDEO GIỚI THIỆU SẢN PHẨM TỪ YOUTUBE -->
+          <div class="cartoon-card washi-tape washi-tape-pink p-4 sm:p-6 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="space-y-1">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-rose-200 border border-slate-900 text-xs font-extrabold text-slate-950">
+                  <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+                  <span>Video Giới Thiệu Sản Phẩm</span>
+                </span>
+                <h2 class="text-lg sm:text-2xl font-extrabold text-slate-950">
+                  Trải Nghiệm Nhanh ScholarVerify-AI Cùng Nhóm 27
+                </h2>
+              </div>
+
+              <a
+                href="${PROJECT_LINKS.videoUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="cartoon-btn px-3.5 py-1.5 bg-white hover:bg-rose-100 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                <span>Mở trên YouTube</span>
+              </a>
+            </div>
+
+            <div class="relative w-full aspect-video rounded-xl border-[2.5px] border-slate-900 shadow-[3px_3px_0px_#1e293b] overflow-hidden bg-slate-950">
+              <iframe
+                src="${PROJECT_LINKS.videoEmbedUrl}"
+                title="Video Giới Thiệu Sản Phẩm ScholarVerify-AI - Nhóm 27 USSH"
+                class="absolute inset-0 w-full h-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen
+              ></iframe>
+            </div>
+          </div>
+
+          <!-- MỤC 2: GIỚI THIỆU TỔNG QUAN CÔNG CỤ SCHOLARVERIFY-AI -->
+          <div class="cartoon-card washi-tape washi-tape-mint p-5 sm:p-7 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-200 border border-slate-900 text-xs font-extrabold text-slate-950">
+                  <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                  <span>Giới thiệu Công cụ</span>
+                </span>
+                <span class="px-2.5 py-0.5 rounded-md bg-purple-100 border border-slate-900 text-xs font-extrabold text-purple-950">
+                  Nhóm 27 • USSH • INF1150 10
+                </span>
+              </div>
+              <span class="text-xs font-extrabold text-slate-600">GVHD: TS. Đào Minh Quân</span>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-950">
+                ScholarVerify-AI — Trợ Lý Phản Hồi & Kiểm Chứng Học Thuật
+              </h3>
+              <p class="text-sm sm:text-base font-semibold text-slate-800 leading-relaxed">
+                <strong>ScholarVerify-AI</strong> là ứng dụng web nguyên mẫu (prototype) ứng dụng trí tuệ nhân tạo tạo sinh, được <strong>Nhóm 27 (Trường Đại học Khoa học Xã hội và Nhân văn – USSH)</strong> phát triển nhằm đồng hành cùng sinh viên đại học trong quá trình thực hiện tiểu luận, báo cáo học phần và bài tập nghiên cứu khoa học.
+              </p>
+              <p class="text-sm sm:text-base font-semibold text-slate-800 leading-relaxed">
+                Xuất phát từ thực trạng sinh viên thường thiếu phản hồi kịp thời từ giảng viên, đặt câu lệnh (prompt) còn rời rạc và dễ tiếp nhận thông tin thiếu kiểm chứng do hiện tượng <em>Ảo giác AI (Hallucination)</em>, công cụ được thiết kế theo triết lý <strong>Human-in-the-Loop (Con người làm trung tâm)</strong>. Thay vì viết hộ hay làm thay, AI đóng vai trò phản biện sơ bộ có cấu trúc, giúp sinh viên tự phát hiện lỗ hổng lập luận, kiểm tra độ tin cậy của số liệu và giữ vững liêm chính học thuật.
+              </p>
+            </div>
+
+            <!-- 3 Mô-đun chức năng cốt lõi -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+              <div class="cartoon-card-sm bg-emerald-50 p-3.5 space-y-1.5">
+                <div class="flex items-center gap-2 text-emerald-950 font-extrabold text-sm">
+                  <i data-lucide="list-checks" class="w-4 h-4 shrink-0"></i>
+                  <span>1. Chẩn đoán & Soi Rubric</span>
                 </div>
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
-                    <span class="px-2 py-0.5 rounded bg-white border border-slate-900 text-[10px] font-extrabold uppercase text-purple-900">
-                      Khảo sát & Góp ý Sản phẩm
-                    </span>
-                    <span class="px-2 py-0.5 rounded bg-emerald-200 border border-slate-900 text-[10px] font-extrabold text-slate-950">
-                      Nhóm 27 - USSH
-                    </span>
-                  </div>
-                  <h2 class="text-base sm:text-lg font-extrabold text-slate-950 leading-snug">
+                <p class="text-xs font-semibold text-slate-700 leading-relaxed">
+                  Đối chiếu bản nháp trực tiếp với đề bài và tiêu chí chấm điểm (Rubric), chỉ ra đoạn lệch trọng tâm, thiếu luận cứ và đặt câu hỏi gợi mở để sinh viên tự hoàn thiện.
+                </p>
+              </div>
+
+              <div class="cartoon-card-sm bg-rose-50 p-3.5 space-y-1.5">
+                <div class="flex items-center gap-2 text-rose-950 font-extrabold text-sm">
+                  <i data-lucide="flag" class="w-4 h-4 shrink-0"></i>
+                  <span>2. Rà soát & Bảng Cờ Nguồn</span>
+                </div>
+                <p class="text-xs font-semibold text-slate-700 leading-relaxed">
+                  Tự động quét các số liệu thống kê, tên nghiên cứu, tổ chức và khẳng định tuyệt đối thiếu nguồn gốc; hỗ trợ tra cứu đối chiếu qua Web Search và định hướng xác minh trên Google Scholar.
+                </p>
+              </div>
+
+              <div class="cartoon-card-sm bg-sky-50 p-3.5 space-y-1.5">
+                <div class="flex items-center gap-2 text-sky-950 font-extrabold text-sm">
+                  <i data-lucide="pen-tool" class="w-4 h-4 shrink-0"></i>
+                  <span>3. Nâng chuẩn Văn phong</span>
+                </div>
+                <p class="text-xs font-semibold text-slate-700 leading-relaxed">
+                  Nhận diện các cụm từ khẩu ngữ, cảm tính và gợi ý thuật ngữ học thuật khách quan kèm giải thích; sinh viên chủ động chọn áp dụng và lưu vết toàn bộ quá trình tự biên tập.
+                </p>
+              </div>
+            </div>
+
+            <!-- Kiến trúc công nghệ & Nguyên tắc sử dụng -->
+            <div class="cartoon-card-sm bg-amber-50/90 p-4 space-y-2">
+              <h4 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="cpu" class="w-4 h-4 text-purple-700 shrink-0"></i>
+                <span>Nền tảng Công nghệ & Cơ chế Vận hành</span>
+              </h4>
+              <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
+                Hệ thống được xây dựng trên nền tảng web (HTML, Tailwind CSS, JavaScript) và tích hợp thư viện <strong>Puter.js</strong> để kết nối các mô hình ngôn ngữ lớn (mô hình chính <strong>GPT-6.2 Sol</strong> và dự phòng <strong>GPT-6 Luna</strong>) theo cơ chế <em>User-Pays</em> — cho phép sinh viên đăng nhập trực tiếp bằng tài khoản Puter mà không cần cấu hình API key phức tạp. Kết quả phản biện chỉ mang tính hỗ trợ định hướng; sinh viên luôn giữ vai trò thẩm định cuối cùng và chịu trách nhiệm về nội dung bài viết.
+              </p>
+            </div>
+          </div>
+
+          <!-- MỤC 3 (RIÊNG BIỆT, NỔI BẬT): GỬI Ý KIẾN ĐÓNG GÓP QUA GOOGLE FORM -->
+          <div class="cartoon-card washi-tape washi-tape-pink bg-amber-100/95 p-5 sm:p-7">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div class="flex items-start gap-4">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-yellow-300 border-[2.5px] border-slate-900 shadow-[3px_3px_0px_#1e293b] flex items-center justify-center shrink-0">
+                  <i data-lucide="message-square-heart" class="w-7 h-7 sm:w-8 sm:h-8 text-slate-950"></i>
+                </div>
+                <div class="space-y-1">
+                  <span class="inline-block px-2.5 py-0.5 rounded-md bg-white border border-slate-900 text-[11px] font-extrabold uppercase tracking-wider text-purple-900">
+                    Khảo sát & Góp ý Sản phẩm
+                  </span>
+                  <h3 class="text-lg sm:text-xl font-extrabold text-slate-950">
                     Gửi Ý Kiến Đóng Góp Thực Tế Cho Nhóm 27 - USSH
-                  </h2>
-                  <p class="text-xs font-semibold text-slate-800 line-clamp-2">
-                    Nhận xét của bạn giúp nhóm hoàn thiện báo cáo nghiên cứu và nâng cấp ScholarVerify AI.
+                  </h3>
+                  <p class="text-xs sm:text-sm font-semibold text-slate-800 max-w-2xl leading-relaxed">
+                    Mọi nhận xét của bạn về trải nghiệm phản biện và kiểm chứng học thuật sẽ giúp nhóm hoàn thiện báo cáo nghiên cứu và nâng cấp ScholarVerify-AI tốt hơn.
                   </p>
                 </div>
               </div>
@@ -2705,129 +2766,12 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
                 href="${GOOGLE_FORM_URL}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="cartoon-btn w-full lg:w-auto px-5 py-2.5 bg-yellow-300 hover:bg-yellow-400 text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                class="cartoon-btn w-full lg:w-auto px-7 py-4 bg-yellow-300 hover:bg-yellow-400 text-slate-950 text-base sm:text-lg font-extrabold inline-flex items-center justify-center gap-3 shrink-0 cursor-pointer"
               >
-                <i data-lucide="send" class="w-4 h-4"></i>
+                <i data-lucide="send" class="w-5 h-5 sm:w-6 sm:h-6"></i>
                 <span>Gửi Đóng Góp Qua Google Form</span>
-                <i data-lucide="external-link" class="w-3.5 h-3.5 opacity-80"></i>
+                <i data-lucide="external-link" class="w-4 h-4 sm:w-5 sm:h-5 opacity-80"></i>
               </a>
-            </div>
-          </div>
-
-          <!-- Lưới 2 cột sát gọn: Bảng đối chứng & Phiếu khảo sát nhanh -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-            <div class="lg:col-span-7 cartoon-card p-3.5 sm:p-4 flex flex-col justify-between space-y-2.5">
-              <div class="space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
-                    <i data-lucide="bar-chart-2" class="w-4 h-4 text-purple-700 shrink-0"></i>
-                    <span>Bảng So Sánh Đối Chứng (A/B Testing)</span>
-                  </h3>
-                  <span class="px-2 py-0.5 rounded-full bg-amber-200 border border-slate-900 text-[11px] font-extrabold text-slate-900">
-                    N = 60 sinh viên
-                  </span>
-                </div>
-
-                <div class="overflow-x-auto rounded-xl border-2 border-slate-900 bg-white">
-                  <table class="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr class="border-b-2 border-slate-900 bg-amber-100 text-slate-900">
-                        <th class="py-2 px-2.5 font-extrabold">Tiêu chí đo lường</th>
-                        <th class="py-2 px-2.5 font-extrabold">Nhóm Đối chứng</th>
-                        <th class="py-2 px-2.5 font-extrabold text-purple-900">Nhóm Thực nghiệm</th>
-                        <th class="py-2 px-2.5 font-extrabold text-emerald-900">Cải thiện</th>
-                      </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-200 font-semibold">
-                      ${EXPERIMENT_DATA.map(
-                        (row) => `
-                        <tr class="hover:bg-amber-50/50 transition-colors">
-                          <td class="py-2 px-2.5 font-extrabold text-slate-900 align-middle">${escapeHtml(row.metric)}</td>
-                          <td class="py-2 px-2.5 text-slate-700 align-middle">${escapeHtml(row.control)}</td>
-                          <td class="py-2 px-2.5 font-extrabold text-purple-950 align-middle">${escapeHtml(row.experimental)}</td>
-                          <td class="py-2 px-2.5 align-middle">
-                            <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-md bg-emerald-200 border border-slate-900 text-[11px] font-extrabold text-emerald-950">
-                              ${escapeHtml(row.gain)}
-                            </span>
-                          </td>
-                        </tr>
-                      `
-                      ).join('')}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div class="p-2.5 rounded-xl bg-amber-50 border-2 border-slate-900 text-[11px] sm:text-xs font-bold text-slate-800 leading-snug">
-                Ghi chú thực nghiệm: Hai nhóm thực hiện cùng đề bài tiểu luận (1.500 từ) trong 48 giờ và được giảng viên chấm mù theo cùng Rubric.
-              </div>
-            </div>
-
-            <div class="lg:col-span-5 cartoon-card p-3.5 sm:p-4 flex flex-col justify-between space-y-2.5">
-              <div class="space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
-                    <i data-lucide="clipboard-list" class="w-4 h-4 text-emerald-700 shrink-0"></i>
-                    <span>Phiếu Khảo Sát Nhanh</span>
-                  </h3>
-                  <span class="px-2 py-0.5 rounded-full bg-purple-100 border border-slate-900 text-[11px] font-extrabold text-purple-950">
-                    Thang 1–5
-                  </span>
-                </div>
-
-                <div class="space-y-2 text-xs">
-                  ${questions
-                    .map(
-                      (q) => `
-                      <div class="space-y-1">
-                        <div class="flex items-center justify-between gap-2 font-bold text-slate-800">
-                          <span class="leading-tight">${escapeHtml(q.label)}</span>
-                          <span class="shrink-0 px-1.5 py-0.5 rounded bg-purple-100 border border-slate-900 text-[10px] font-extrabold text-purple-950">
-                            ${state.surveyScores[q.key]}/5
-                          </span>
-                        </div>
-                        <div class="grid grid-cols-5 gap-1">
-                          ${[1, 2, 3, 4, 5]
-                            .map(
-                              (num) => `
-                              <button
-                                type="button"
-                                onclick="state.surveyScores['${q.key}'] = ${num}; render();"
-                                class="cartoon-btn py-1 font-extrabold cursor-pointer ${
-                                  state.surveyScores[q.key] === num
-                                    ? 'bg-yellow-300 text-slate-950'
-                                    : 'bg-white hover:bg-amber-50 text-slate-700'
-                                }"
-                              >
-                                ${num}
-                              </button>
-                            `
-                            )
-                            .join('')}
-                        </div>
-                      </div>
-                    `
-                    )
-                    .join('')}
-                </div>
-              </div>
-
-              <div class="pt-0.5">
-                <button
-                  type="button"
-                  onclick="state.surveySubmitted = true; render(); showToast('success', 'Đã ghi nhận đánh giá trải nghiệm (Điểm TB: ${avgScore}/5.0)!');"
-                  class="cartoon-btn w-full py-2 px-3 bg-emerald-300 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                  <span>
-                    ${
-                      state.surveySubmitted
-                        ? `Đã lưu đánh giá (Trung bình: ${avgScore}/5.0)`
-                        : 'Lưu kết quả đánh giá nhanh'
-                    }
-                  </span>
-                </button>
-              </div>
             </div>
           </div>
         </div>
@@ -2852,7 +2796,7 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
         } else if (state.activeTab === 'prompts') {
           main.innerHTML = renderPromptsTab();
         } else {
-          main.innerHTML = renderEvaluationTab();
+          main.innerHTML = renderInfoTab();
         }
       }
 
