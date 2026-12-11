@@ -95,6 +95,29 @@
       font-family: 'Playpen Sans', 'Pangolin', cursive;
     }
 
+    /* Khung tròn đồng bộ cho Logo USSH và Linh vật Cú Mèo */
+    .logo-circle-badge {
+      width: 3rem;
+      height: 3rem;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      border: 2.5px solid #1e293b;
+      box-shadow: 2.5px 2.5px 0px #1e293b, inset 0 0 0 2px #f3e8ff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      padding: 2px;
+    }
+
+    @media (min-width: 640px) {
+      .logo-circle-badge {
+        width: 3.25rem;
+        height: 3.25rem;
+      }
+    }
+
     /* Phong cách thẻ giấy note & sổ tay hoạt hình */
     .cartoon-card {
       position: relative;
@@ -1164,16 +1187,16 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
     function renderLogoSlot() {
       return `
         <div
-          class="h-11 sm:h-12 w-auto flex items-center justify-center shrink-0"
+          class="logo-circle-badge"
           title="Logo USSH - Đặt tệp logo.jpg cùng thư mục gốc để thay đổi"
         >
           <img
             src="logo.jpg"
             alt="Logo USSH"
-            class="h-11 sm:h-12 w-auto max-w-[115px] object-contain"
+            class="w-full h-full rounded-full object-cover"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"
           />
-          <span class="hidden items-center font-handwriting font-bold text-sm sm:text-base text-purple-900 px-1">
+          <span class="hidden items-center justify-center font-handwriting font-bold text-xs sm:text-sm text-purple-900">
             USSH
           </span>
         </div>
@@ -1183,13 +1206,13 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
     function renderPurpleGraduationOwlSVG() {
       return `
         <div
-          class="h-11 sm:h-12 w-auto flex items-center justify-center shrink-0 mascot-float"
-          title="Logo của tôi - Đặt tệp owl.jpg cùng thư mục gốc với index.html"
+          class="logo-circle-badge mascot-float"
+          title="Logo Cú Mèo - Đặt tệp owl.jpg cùng thư mục gốc với index.html"
         >
           <img
             src="owl.jpg"
-            alt="Logo"
-            class="h-11 sm:h-12 w-auto max-w-[115px] object-contain"
+            alt="Logo Cú Mèo"
+            class="w-full h-full rounded-full object-cover"
             onerror="this.parentElement.style.display='none';"
           />
         </div>
@@ -1521,7 +1544,7 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
               <span class="w-3.5 h-3.5 rounded-full bg-[#f3ead5] border-2 border-slate-900"></span>
             </div>
 
-            <!-- Phần 1: Logo USSH (hình dạng gốc) + Cú mèo cử nhân tím + Bút chì vẽ đúng từng nét chữ "ScholarVerify AI" -->
+            <!-- Phần 1: Logo USSH + Cú mèo trong khung tròn đồng bộ + Bút chì vẽ đúng từng nét chữ "ScholarVerify AI" -->
             <div class="flex flex-col items-center text-center space-y-2 sm:pl-4">
               <div class="flex items-center justify-center gap-3 intro-fade-in" style="animation-delay: 0.1s;">
                 ${renderLogoSlot()}
@@ -1812,7 +1835,7 @@ Cam kết: Sinh viên chịu trách nhiệm hoàn toàn về tính chính xác c
       header.innerHTML = `
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2.5">
-            <!-- Logo USSH (hình gốc) + Cú mèo tím cử nhân + Tên viết tay -->
+            <!-- Logo USSH + Cú mèo khung tròn đồng bộ + Tên viết tay -->
             <div class="flex items-center gap-2 sm:gap-3 min-w-0">
               ${renderLogoSlot()}
               ${renderPurpleGraduationOwlSVG()}
