@@ -226,6 +226,15 @@
       cursor: not-allowed;
     }
 
+    @media (max-width: 1023px) {
+      .rice-nav-item {
+        padding-top: 7px;
+        padding-bottom: 7px;
+        margin-bottom: 4px;
+        font-size: 13px;
+      }
+    }
+
     /* 9. Texture nút bấm hành động chính (.rice-btn) */
     .rice-btn {
       background-color: #eaf3fc;
@@ -720,8 +729,35 @@
   <div id="toast-container" class="fixed top-3 right-3 z-50 max-w-xs w-full pointer-events-none"></div>
   <div id="members-modal-container"></div>
 
+  <!-- Lớp nền mờ khi mở Menu trên điện thoại -->
+  <div
+    id="mobile-menu-backdrop"
+    onclick="toggleMobileMenu(false)"
+    class="hidden fixed inset-0 z-30 bg-[#124375]/35 backdrop-blur-[1px] lg:hidden"
+    aria-hidden="true"
+  ></div>
+
   <!-- Khung chứa chính giữa màn hình -->
   <div class="max-w-[980px] mx-auto space-y-2.5">
+    <!-- NÚT MENU THU GỌN CHỈ ICON NẰM Ở TRÊN CÙNG (DÀNH CHO ĐIỆN THOẠI) -->
+    <div class="lg:hidden sticky top-1.5 z-40 flex items-center">
+      <button
+        id="mobile-menu-toggle-btn"
+        type="button"
+        aria-label="Mở menu điều hướng"
+        aria-expanded="false"
+        aria-controls="rice-sidebar-aside"
+        onclick="toggleMobileMenu()"
+        class="rice-btn rice-btn-primary w-10 h-10 p-0 inline-flex items-center justify-center cursor-pointer shadow-md"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
     <!-- 1. BANNER TIÊU ĐỀ HOA VĂN TRÊN BẦU TRỜI XANH -->
     <header class="text-center pt-1 pb-0.5 select-none relative">
       <div class="inline-flex flex-col items-center justify-center relative">
@@ -913,6 +949,7 @@
     const state = {
       activeTab: 'workspace',
       currentStep: 0,
+      mobileMenuOpen: false,
       engineMode: 'hybrid',
       usedEngineLabel: 'Sẵn sàng quét toàn văn',
       workerConnected: null,
@@ -2271,12 +2308,47 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
     // =========================================================================
     // 8. CÁC HÀM HIỂN THỊ GIAO DIỆN (UI RENDERERS)
     // =========================================================================
+    const MOBILE_MENU_HAMBURGER_SVG = `
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    `;
+
+    const MOBILE_MENU_CLOSE_SVG = `
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    `;
+
+    function toggleMobileMenu(forceState) {
+      state.mobileMenuOpen = typeof forceState === 'boolean' ? forceState : !state.mobileMenuOpen;
+      const asideEl = document.getElementById('rice-sidebar-aside');
+      const backdropEl = document.getElementById('mobile-menu-backdrop');
+      const toggleBtnEl = document.getElementById('mobile-menu-toggle-btn');
+
+      if (asideEl) {
+        asideEl.classList.toggle('hidden', !state.mobileMenuOpen);
+        asideEl.classList.toggle('block', state.mobileMenuOpen);
+      }
+      if (backdropEl) {
+        backdropEl.classList.toggle('hidden', !state.mobileMenuOpen);
+      }
+      if (toggleBtnEl) {
+        toggleBtnEl.setAttribute('aria-expanded', String(state.mobileMenuOpen));
+        toggleBtnEl.setAttribute('aria-label', state.mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng');
+        toggleBtnEl.innerHTML = state.mobileMenuOpen ? MOBILE_MENU_CLOSE_SVG : MOBILE_MENU_HAMBURGER_SVG;
+      }
+    }
+
     function renderLeftNavigationSidebar() {
       const stats = getProgressStats();
       const hasResult = !!state.analysisResult;
 
       return `
-        <aside class="w-full lg:w-[225px] shrink-0 rice-sidebar-pinstripe border-b lg:border-b-0 lg:border-r border-[#9cb5cf] py-2 pl-2 pr-3 select-none space-y-2.5">
+        <aside id="rice-sidebar-aside" class="${state.mobileMenuOpen ? 'block animate-pop' : 'hidden'} fixed top-[54px] left-2 right-2 z-40 max-h-[calc(100vh-66px)] overflow-y-auto rounded shadow-2xl border-2 border-[#7c9fc4] lg:static lg:inset-auto lg:z-auto lg:block lg:w-[225px] lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none lg:border-0 lg:border-r lg:border-[#9cb5cf] shrink-0 rice-sidebar-pinstripe py-2.5 px-2.5 lg:pl-2 lg:pr-3 select-none space-y-2.5">
           <!-- Nhóm 1: Tool -->
           <div>
             <div class="rice-nav-group-title mb-1">Tool</div>
@@ -2284,7 +2356,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
               <button
                 id="nav-btn-step-0"
                 type="button"
-                onclick="state.activeTab = 'workspace'; state.currentStep = 0; render();"
+                onclick="state.activeTab = 'workspace'; state.currentStep = 0; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item cursor-pointer ${state.activeTab === 'workspace' && state.currentStep === 0 ? 'active' : ''}"
               >
                 <span>0. nhập bài & đề bài</span>
@@ -2293,7 +2365,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 id="nav-btn-step-1"
                 type="button"
                 ${!hasResult ? 'disabled' : ''}
-                onclick="state.activeTab = 'workspace'; state.currentStep = 1; render();"
+                onclick="state.activeTab = 'workspace'; state.currentStep = 1; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item ${hasResult ? 'cursor-pointer' : ''} ${state.activeTab === 'workspace' && state.currentStep === 1 ? 'active' : ''}"
               >
                 <span id="nav-label-step-1" class="truncate">1. soi rubric (${stats.rubricDone}/${stats.rubricTotal})</span>
@@ -2302,7 +2374,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 id="nav-btn-step-2"
                 type="button"
                 ${!hasResult ? 'disabled' : ''}
-                onclick="state.activeTab = 'workspace'; state.currentStep = 2; render();"
+                onclick="state.activeTab = 'workspace'; state.currentStep = 2; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item ${hasResult ? 'cursor-pointer' : ''} ${state.activeTab === 'workspace' && state.currentStep === 2 ? 'active' : ''}"
               >
                 <span id="nav-label-step-2" class="truncate">2. bảng cờ (${stats.flagsDone}/${stats.flagsTotal})</span>
@@ -2311,7 +2383,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 id="nav-btn-step-3"
                 type="button"
                 ${!hasResult ? 'disabled' : ''}
-                onclick="state.activeTab = 'workspace'; state.currentStep = 3; render();"
+                onclick="state.activeTab = 'workspace'; state.currentStep = 3; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item ${hasResult ? 'cursor-pointer' : ''} ${state.activeTab === 'workspace' && state.currentStep === 3 ? 'active' : ''}"
               >
                 <span id="nav-label-step-3" class="truncate">3. highlight & sửa (${stats.toneApplied}/${stats.toneTotal})</span>
@@ -2326,7 +2398,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
               <button
                 id="nav-btn-prompts"
                 type="button"
-                onclick="state.activeTab = 'prompts'; render();"
+                onclick="state.activeTab = 'prompts'; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item cursor-pointer ${state.activeTab === 'prompts' ? 'active' : ''}"
               >
                 <span>bộ prompt chuẩn</span>
@@ -2334,14 +2406,14 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
               <button
                 id="nav-btn-info"
                 type="button"
-                onclick="state.activeTab = 'info'; render();"
+                onclick="state.activeTab = 'info'; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item cursor-pointer ${state.activeTab === 'info' ? 'active' : ''}"
               >
                 <span>giới thiệu & video</span>
               </button>
               <button
                 type="button"
-                onclick="state.showMembersModal = true; renderMembersModal();"
+                onclick="state.mobileMenuOpen = false; toggleMobileMenu(false); state.showMembersModal = true; renderMembersModal();"
                 class="rice-nav-item cursor-pointer"
               >
                 <span>thành viên nhóm 27</span>
@@ -2357,6 +2429,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 href="${GOOGLE_FORM_URL}"
                 target="_blank"
                 rel="noopener noreferrer"
+                onclick="toggleMobileMenu(false);"
                 class="rice-nav-item cursor-pointer"
               >
                 <span>gửi góp ý (form)</span>
@@ -2498,6 +2571,22 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
       if (wWords) wWords.textContent = `${wordCount} từ`;
       if (wEdited) wEdited.textContent = `${stats.toneApplied}/${stats.toneTotal} từ`;
       if (wHistory) wHistory.textContent = `${state.revisionHistory.length} mốc`;
+
+      const asideEl = document.getElementById('rice-sidebar-aside');
+      if (asideEl) {
+        asideEl.classList.toggle('hidden', !state.mobileMenuOpen);
+        asideEl.classList.toggle('block', state.mobileMenuOpen);
+      }
+      const backdropEl = document.getElementById('mobile-menu-backdrop');
+      if (backdropEl) {
+        backdropEl.classList.toggle('hidden', !state.mobileMenuOpen);
+      }
+      const toggleBtnEl = document.getElementById('mobile-menu-toggle-btn');
+      if (toggleBtnEl) {
+        toggleBtnEl.setAttribute('aria-expanded', String(state.mobileMenuOpen));
+        toggleBtnEl.setAttribute('aria-label', state.mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng');
+        toggleBtnEl.innerHTML = state.mobileMenuOpen ? MOBILE_MENU_CLOSE_SVG : MOBILE_MENU_HAMBURGER_SVG;
+      }
     }
 
     function renderWelcomeTopBanner() {
@@ -2582,7 +2671,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             <div class="rice-box-header justify-center">
               <span>☆ currently ☆</span>
             </div>
-            <div class="p-2.5 text-[11px] space-y-1.5 text-[#124375] flex-1">
+            <div class="p-2.5 text-[11px] grid grid-cols-2 sm:grid-cols-1 gap-x-3 gap-y-1.5 text-[#124375] flex-1">
               <div class="flex items-center justify-between border-b border-dashed border-[#c5daee] pb-1">
                 <span class="font-extrabold bg-[#dce8f5] px-1">status:</span>
                 <span class="font-bold inline-flex items-center gap-1">
@@ -2598,7 +2687,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 <span class="font-extrabold bg-[#dce8f5] px-1">edited:</span>
                 <span id="welcome-stat-edited" class="font-mono font-bold">${stats.toneApplied}/${stats.toneTotal} từ</span>
               </div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between border-b sm:border-b-0 border-dashed border-[#c5daee] pb-1 sm:pb-0">
                 <span class="font-extrabold bg-[#dce8f5] px-1">history:</span>
                 <span id="welcome-stat-history" class="font-mono font-bold">${state.revisionHistory.length} mốc</span>
               </div>
