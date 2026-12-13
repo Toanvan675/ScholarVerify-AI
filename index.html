@@ -150,7 +150,7 @@
       text-shadow: -1px 0 #ffffff, 0 1px #ffffff, 1px 0 #ffffff, 0 -1px #ffffff;
     }
 
-    /* 7. Texture đề mục nhóm menu bên trái (Tool, on-site, for you) */
+    /* 7. Texture đề mục nhóm menu bên trái (Tool, on-site, for you) - sát lề trái */
     .rice-nav-group-title {
       display: flex;
       align-items: center;
@@ -161,8 +161,9 @@
       background-image: var(--nav-header-custom-bg, var(--tex-nav-heading));
       background-repeat: repeat;
       border: 1px solid #8faec9;
-      border-radius: 2px 9999px 9999px 2px;
-      padding: 4px 12px;
+      border-left: none;
+      border-radius: 0 9999px 9999px 0;
+      padding: 4px 12px 4px 10px;
       font-size: 13px;
       font-weight: 800;
       color: #124375;
@@ -180,26 +181,39 @@
       flex-shrink: 0;
     }
 
-    /* 8. Texture nút menu bên trái (<button> trong <aside>) */
+    /* 8. Texture nút menu bên trái (<button> / <a> trong <aside>) - sát nhau, sát lề trái & nhô bên phải khi hover */
     .rice-nav-item {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 7px;
       width: 100%;
       text-align: left;
       padding: 4px 14px 4px 8px;
-      margin-bottom: 2.5px;
+      margin-bottom: 1.5px;
       font-size: 12.5px;
       font-weight: 700;
       color: #124375;
       border: 1px solid #b2c8df;
-      border-radius: 2px 9999px 9999px 2px;
+      border-left: none;
+      border-radius: 0 9999px 9999px 0;
       background-color: #f4f9fe;
       background-image: var(--tex-btn-surface);
       background-repeat: repeat;
       text-shadow: 0 1px 0 #ffffff;
       box-shadow: inset 0 1px 0 #ffffff;
-      transition: all 0.14s ease;
+      transform-origin: left center;
+      transition:
+        width 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+        padding-right 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background-image 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.2s ease,
+        color 0.15s ease;
+    }
+
+    .rice-nav-item:last-child {
+      margin-bottom: 0;
     }
 
     .rice-nav-item::before {
@@ -216,10 +230,13 @@
     }
 
     .rice-nav-item:hover:not(:disabled) {
+      z-index: 10;
+      width: calc(100% + 9px);
       background-image: var(--tex-btn-hover);
       color: #0d3258;
-      padding-left: 12px;
-      border-color: #7c9fc4;
+      padding-right: 22px;
+      border-color: #6a8eb5;
+      box-shadow: inset 0 1px 0 #ffffff, 2px 2px 6px rgba(18, 67, 117, 0.16);
     }
 
     .rice-nav-item.active {
@@ -237,14 +254,14 @@
 
     @media (max-width: 1023px) {
       .rice-nav-item {
-        padding-top: 7px;
-        padding-bottom: 7px;
-        margin-bottom: 4px;
+        padding-top: 6.5px;
+        padding-bottom: 6.5px;
+        margin-bottom: 2px;
         font-size: 13px;
       }
     }
 
-    /* 9. Texture nút bấm hành động chính (.rice-btn) */
+    /* 9. Texture nút bấm hành động chính (.rice-btn) - giữ mép trái & nhô nhẹ phía bên phải khi hover */
     .rice-btn {
       background-color: #eaf3fc;
       background-image: var(--tex-btn-surface);
@@ -255,22 +272,42 @@
       font-weight: 800;
       text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
       box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(53, 75, 99, 0.12);
-      transition: all 0.14s ease;
+      transform-origin: left center;
+      transition:
+        transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background-image 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.2s ease;
     }
 
     .rice-btn:hover:not(:disabled) {
       background-image: var(--tex-btn-hover);
       border-color: #4b6a8a;
-      transform: translateY(-0.5px);
+      transform: scaleX(1.035);
+      box-shadow: inset 0 1px 0 #ffffff, 2px 2px 5px rgba(53, 75, 99, 0.18);
     }
 
     .rice-btn:active:not(:disabled) {
-      transform: translateY(1px);
+      transform: scaleX(1.01) translateY(1px);
     }
 
     .rice-btn:disabled {
       opacity: 0.55;
       cursor: not-allowed;
+    }
+
+    button.rice-blinkie,
+    #rice-mp3-mute-btn {
+      transform-origin: left center;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s ease;
+    }
+
+    button.rice-blinkie:hover {
+      transform: scaleX(1.05);
+    }
+
+    #rice-mp3-mute-btn:hover {
+      transform: scaleX(1.12);
     }
 
     .rice-btn-primary {
@@ -809,25 +846,25 @@
             fill="#124375"
             letter-spacing="1.5"
           >
-            ✦ NHÓM 27 • USSH • HỆ THỐNG PHẢN BIỆN &amp; KIỂM CHỨNG HỌC THUẬT ✦
+            NHÓM 27 • USSH • HỆ THỐNG PHẢN BIỆN &amp; KIỂM CHỨNG HỌC THUẬT
           </text>
         </svg>
 
         <!-- Dải blinkies & pixel stamps nội tuyến + nút xem lại intro -->
         <div class="flex flex-wrap items-center justify-center gap-1 mt-0.5">
-          <span class="rice-blinkie">✦ USSH 27</span>
+          <span class="rice-blinkie">USSH 27</span>
           <button
             type="button"
             onclick="replayCloudIntro()"
             class="rice-blinkie cursor-pointer hover:bg-white transition-colors"
             title="Phát lại màn hình Intro mây trắng trời xanh"
           >
-            ☁️ xem intro
+            xem intro
           </button>
-          <span class="rice-blinkie">🔍 full-text audit</span>
-          <span class="rice-blinkie">🖊️ live highlight</span>
-          <span class="rice-blinkie">📜 integrity log</span>
-          <span class="rice-blinkie">💙 human-in-the-loop</span>
+          <span class="rice-blinkie">full-text audit</span>
+          <span class="rice-blinkie">live highlight</span>
+          <span class="rice-blinkie">integrity log</span>
+          <span class="rice-blinkie">human-in-the-loop</span>
         </div>
       </div>
     </header>
@@ -2553,7 +2590,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
       const track = getCurrentMp3Track();
 
       return `
-        <aside id="rice-sidebar-aside" class="${state.mobileMenuOpen ? 'block animate-pop' : 'hidden'} fixed top-[54px] left-2 right-2 z-40 max-h-[calc(100vh-66px)] overflow-y-auto rounded shadow-2xl border-2 border-[#7c9fc4] lg:static lg:inset-auto lg:z-auto lg:block lg:w-[225px] lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none lg:border-0 lg:border-r lg:border-[#9cb5cf] shrink-0 rice-sidebar-pinstripe py-2.5 px-2.5 lg:pl-2 lg:pr-3 select-none space-y-2.5">
+        <aside id="rice-sidebar-aside" class="${state.mobileMenuOpen ? 'block animate-pop' : 'hidden'} fixed top-[54px] left-2 right-2 z-40 max-h-[calc(100vh-66px)] overflow-y-auto rounded shadow-2xl border-2 border-[#7c9fc4] lg:static lg:inset-auto lg:z-auto lg:block lg:w-[225px] lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none lg:border-0 lg:border-r lg:border-[#9cb5cf] shrink-0 rice-sidebar-pinstripe py-2.5 pl-0 pr-2.5 lg:pl-0 lg:pr-3.5 select-none space-y-2">
           <!-- Nhóm 1: Tool -->
           <div>
             <div class="rice-nav-group-title mb-1">Tool</div>
@@ -2652,7 +2689,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
           </div>
 
           <!-- Trình phát nhạc MP3 Y2K (Hỗ trợ 20 bài hát) -->
-          <div class="rice-box">
+          <div class="rice-box ml-2.5">
             <div class="rice-box-header">
               <span>♪ mp3 player</span>
               <span id="rice-mp3-index" class="font-mono text-[10px]">
@@ -2749,7 +2786,9 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             </div>
           </div>
 
-          ${renderMiniCalendarWidget()}
+          <div class="ml-2.5">
+            ${renderMiniCalendarWidget()}
+          </div>
         </aside>
       `;
     }
