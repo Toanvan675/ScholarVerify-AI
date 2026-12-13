@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ScholarVerify AI - Nhóm 27 USSH</title>
 
-  <!-- Google Fonts: Nunito, Mali & JetBrains Mono -->
+  <!-- Google Fonts: Nunito, Mali, Balsamiq Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Mali:ital,wght@0,600;0,700;1,600&family=Nunito:ital,wght@0,500;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Mali:ital,wght@0,600;0,700;1,600&family=Nunito:ital,wght@0,500;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -518,6 +518,70 @@
 
     .rice-eq-playing .rice-eq-bar.fallback-anim {
       animation: eqWaveFallback 0.55s ease-in-out infinite alternate;
+    }
+
+    /* =====================================================================
+       WIDGET LỊCH WEB 1.0 (CHUẨN MẪU CALENDAR2.HTML)
+       ===================================================================== */
+    .rice-cal-table {
+      width: 100%;
+      height: 196px;
+      border: 1px dashed #b2c8df;
+      border-radius: 10px 10px 5px 5px;
+      background-color: #E8F2FF;
+      border-collapse: separate;
+      border-spacing: 2px;
+      font-family: 'Balsamiq Sans', 'Nunito', sans-serif;
+      color: #5d5d5d;
+      text-align: center;
+      table-layout: fixed;
+    }
+
+    .rice-cal-header {
+      background: linear-gradient(0deg, rgba(255, 253, 247, 1) 0%, rgba(254, 250, 224, 1) 100%);
+      border: 1px groove #dcdcdc;
+      border-radius: 10px 10px 5px 5px;
+      box-shadow: 0px 0px 5px 0px #FFD966 inset;
+      color: #9BB8CD;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 2px 4px;
+      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
+    }
+
+    .rice-cal-end {
+      background: linear-gradient(0deg, rgba(178, 200, 223, 1) 0%, rgba(239, 248, 255, 1) 37%);
+      border: 1px groove lightgrey;
+      border-radius: 5px;
+      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      color: #5d5d5d;
+    }
+
+    .rice-cal-day {
+      background: linear-gradient(0deg, rgba(255, 255, 255, 1) 0%, rgba(206, 223, 242, 1) 100%);
+      border: 1px groove lightgrey;
+      border-radius: 5px;
+      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      color: #5d5d5d;
+    }
+
+    .rice-cal-date {
+      background: linear-gradient(0deg, rgba(255, 230, 230, 1) 0%, rgba(249, 245, 246, 1) 50%);
+      border: 1px groove lightgrey;
+      border-radius: 5px;
+      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
+      padding: 0;
+      font-size: 13px;
+      color: #5d5d5d;
+    }
+
+    .rice-cal-today {
+      color: #FF90BC;
+      font-weight: 700;
     }
 
     /* =====================================================================
@@ -1553,50 +1617,74 @@
     }
 
     // =========================================================================
-    // 5. WIDGET LỊCH NHỎ PHONG CÁCH RICE.PLACE
+    // 5. WIDGET LỊCH NHỎ PHONG CÁCH CALENDAR2.HTML (RICE.PLACE)
     // =========================================================================
     function renderMiniCalendarWidget() {
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth();
-      const today = now.getDate();
       const monthNames = [
         'January', 'February', 'March', 'April', 'May', 'June',
         'July', 'August', 'September', 'October', 'November', 'December'
       ];
+      const monthDays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-      const firstDay = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayDate = new Date();
+      const thisDay = todayDate.getDay();
+      const thisMonth = todayDate.getMonth();
+      const thisDate = todayDate.getDate();
+      const thisYear = todayDate.getFullYear();
 
-      let cells = '';
-      for (let i = 0; i < firstDay; i++) {
-        cells += `<span class="py-0.5 text-transparent">.</span>`;
+      if ((thisYear % 4 === 0 && thisYear % 100 !== 0) || thisYear % 400 === 0) {
+        monthDays[1] = 29;
       }
-      for (let d = 1; d <= daysInMonth; d++) {
-        const isToday = d === today;
-        cells += `
-          <span class="py-0.5 text-center ${
-            isToday
-              ? 'bg-[#7fa6cc] text-white font-extrabold rounded-sm'
-              : 'text-[#124375] font-semibold'
-          }">${d}</span>
-        `;
+
+      let startSpaces = thisDate;
+      while (startSpaces > 7) startSpaces -= 7;
+      startSpaces = thisDay - startSpaces + 1;
+      if (startSpaces < 0) startSpaces += 7;
+
+      let rowsHtml = '';
+      let currentRowCells = '';
+
+      for (let s = 0; s < startSpaces; s++) {
+        currentRowCells += `<td class="rice-cal-date">&nbsp;</td>`;
+      }
+
+      let count = 1;
+      let colIndex = startSpaces;
+      while (count <= monthDays[thisMonth]) {
+        for (let b = colIndex; b < 7; b++) {
+          if (count <= monthDays[thisMonth]) {
+            const isToday = count === thisDate;
+            currentRowCells += `<td class="rice-cal-date">${
+              isToday ? `<strong class="rice-cal-today">${count}</strong>` : count
+            }</td>`;
+          } else {
+            currentRowCells += `<td class="rice-cal-date">&nbsp;</td>`;
+          }
+          count++;
+        }
+        rowsHtml += `<tr>${currentRowCells}</tr>`;
+        currentRowCells = '';
+        colIndex = 0;
       }
 
       return `
-        <div class="rice-box text-[10px]">
-          <div class="rice-box-header justify-center">
-            <span>${monthNames[month]} ${year}</span>
-          </div>
-          <div class="p-1.5 bg-white">
-            <div class="grid grid-cols-7 text-center font-extrabold text-[#4e7399] border-b border-[#dce8f5] pb-0.5 mb-0.5">
-              <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
-            </div>
-            <div class="grid grid-cols-7 gap-y-0.5 font-mono text-[9.5px]">
-              ${cells}
-            </div>
-          </div>
-        </div>
+        <table class="rice-cal-table" aria-label="Lịch tháng ${monthNames[thisMonth]} ${thisYear}">
+          <tbody>
+            <tr>
+              <td colspan="7" class="rice-cal-header">${monthNames[thisMonth]} ${thisYear}</td>
+            </tr>
+            <tr>
+              <td class="rice-cal-end">S</td>
+              <td class="rice-cal-day">M</td>
+              <td class="rice-cal-day">T</td>
+              <td class="rice-cal-day">W</td>
+              <td class="rice-cal-day">Th</td>
+              <td class="rice-cal-day">F</td>
+              <td class="rice-cal-end">S</td>
+            </tr>
+            ${rowsHtml}
+          </tbody>
+        </table>
       `;
     }
 
