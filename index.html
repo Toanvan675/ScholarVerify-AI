@@ -98,14 +98,23 @@
       box-shadow: 0 6px 24px rgba(53, 75, 99, 0.14);
     }
 
-    /* 3. Texture thanh ngăn cách sọc xanh (.box) */
+    /* 3. Thanh viền trên cùng & dưới cùng màu trắng radiant */
     .rice-pinstripe-bar {
       height: 15px;
-      background-color: #f4f9fe;
-      background-image: var(--tex-stripe-bar);
-      background-repeat: repeat;
-      border-top: 1px solid #b2c8df;
-      border-bottom: 1px solid #b2c8df;
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(ellipse 58% 100% at 50% 50%, #ffffff 0%, rgba(255, 255, 255, 0.92) 52%, rgba(226, 240, 253, 0.85) 100%),
+        linear-gradient(180deg, #e7f2fc 0%, #ffffff 36%, #ffffff 64%, #e7f2fc 100%);
+      border-top: 1px solid #dbe9f7;
+      border-bottom: 1px solid #dbe9f7;
+      box-shadow:
+        inset 0 2px 6px #ffffff,
+        inset 0 -2px 6px #ffffff,
+        0 0 14px rgba(255, 255, 255, 0.95);
+    }
+
+    .rice-main-shell > .rice-pinstripe-bar:first-child {
+      border-top: none;
     }
 
     /* 4. Texture sọc dọc cho cột Sidebar trái (<aside>) */
@@ -329,7 +338,7 @@
         content: '';
         position: absolute;
         left: -9px;
-        top: 26px;
+        top: 36px;
         width: 0;
         height: 0;
         border-top: 7px solid transparent;
@@ -340,7 +349,7 @@
         content: '';
         position: absolute;
         left: -7.5px;
-        top: 27px;
+        top: 37px;
         width: 0;
         height: 0;
         border-top: 6px solid transparent;
@@ -871,7 +880,7 @@
     // =========================================================================
     // 1. CẤU HÌNH CLOUDFLARE WORKER PROXY + DỮ LIỆU MẪU + TỪ ĐIỂN HỌC THUẬT SÂU
     // =========================================================================
-    const AI_WORKER_URL = 'https://calm-heart-fe62.toanvan675.workers.dev';
+    const DEFAULT_AI_WORKER_URL = 'https://calm-heart-fe62.toanvan675.workers.dev';
     const GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScv-3_2z_sH4yuBSQTLdD0XY51qMHFSYnq19FAMNSIm87_uaQ/viewform?usp=publish-editor';
 
     const SAMPLE_DATA = {
@@ -952,7 +961,15 @@
       mobileMenuOpen: false,
       engineMode: 'hybrid',
       usedEngineLabel: 'Sẵn sàng quét toàn văn',
+      workerUrl: (() => {
+        try {
+          return localStorage.getItem('sv_ai_worker_url') || DEFAULT_AI_WORKER_URL;
+        } catch (e) {
+          return DEFAULT_AI_WORKER_URL;
+        }
+      })(),
       workerConnected: null,
+      workerLastError: '',
       topic: SAMPLE_DATA.topic,
       rubric: SAMPLE_DATA.rubric,
       originalDraft: SAMPLE_DATA.draft,
@@ -1613,25 +1630,45 @@
       if (typeof data === 'string') return data;
       if (typeof data.text === 'string' && data.text.trim()) return data.text;
       if (typeof data.result === 'string' && data.result.trim()) return data.result;
+      if (data.result && typeof data.result === 'object') {
+        if (typeof data.result.response === 'string' && data.result.response.trim()) return data.result.response;
+        if (typeof data.result.text === 'string' && data.result.text.trim()) return data.result.text;
+      }
       if (typeof data.response === 'string' && data.response.trim()) return data.response;
+      if (typeof data.output === 'string' && data.output.trim()) return data.output;
+      if (typeof data.answer === 'string' && data.answer.trim()) return data.answer;
+      if (typeof data.content === 'string' && data.content.trim()) return data.content;
       if (
-        data.candidates &&
+        Array.isArray(data.choices) &&
+        data.choices[0] &&
+        data.choices[0].message &&
+        typeof data.choices[0].message.content === 'string'
+      ) {
+        return data.choices[0].message.content;
+      }
+      if (
+        Array.isArray(data.candidates) &&
         data.candidates[0] &&
         data.candidates[0].content &&
-        data.candidates[0].content.parts &&
-        data.candidates[0].content.parts[0] &&
-        typeof data.candidates[0].content.parts[0].text === 'string'
+        Array.isArray(data.candidates[0].content.parts)
       ) {
-        return data.candidates[0].content.parts[0].text;
+        const joinedParts = data.candidates[0].content.parts
+          .filter((p) => p && typeof p.text === 'string' && !p.thought)
+          .map((p) => p.text)
+          .join('\n')
+          .trim();
+        if (joinedParts) return joinedParts;
       }
       return '';
     }
 
     function parseJsonFromAIResponse(rawText) {
       if (rawText && typeof rawText === 'object') return rawText;
+      const openFence = new RegExp('^\\x60\\x60\\x60(?:json)?\\s*', 'i');
+      const closeFence = new RegExp('\\s*\\x60\\x60\\x60$', 'i');
       const cleaned = String(rawText || '')
-        .replace(/^```(?:json)?\s*/i, '')
-        .replace(/\s*```$/i, '')
+        .replace(openFence, '')
+        .replace(closeFence, '')
         .trim();
 
       try {
@@ -1646,61 +1683,173 @@
       }
     }
 
-    /**
-     * Gọi Cloudflare Worker Proxy theo đúng hợp đồng API:
-     * POST https://calm-heart-fe62.toanvan675.workers.dev
-     * Body: { systemPrompt, userPrompt, mode } ('json' | 'text')
-     */
-    async function callCloudflareWorkerAI(systemPrompt, userPrompt, mode = 'json') {
-      const url = (AI_WORKER_URL || '').trim();
-      if (!url) {
-        throw new Error('NO_WORKER_CONFIGURED');
-      }
-
+    async function executeWorkerFetchWithTimeout(url, headers, bodyString, timeoutMs = 45000) {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 22000);
-
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const res = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ systemPrompt, userPrompt, mode }),
+          headers,
+          body: bodyString,
           signal: controller.signal
         });
         clearTimeout(timeoutId);
-
-        if (!res.ok) {
-          let errDetail = `HTTP ${res.status}`;
-          try {
-            const errBody = await res.text();
-            if (errBody) errDetail += ` (${errBody.slice(0, 80)})`;
-          } catch (e) {}
-          throw new Error(errDetail);
-        }
-
-        const data = await res.json();
-        if (data && data.error) {
-          throw new Error(typeof data.error === 'string' ? data.error : JSON.stringify(data.error));
-        }
-
-        const text = extractTextFromWorkerPayload(data);
-        if (!text && typeof data === 'object' && (data.rubricBreakdown || data.verificationFlags)) {
-          return JSON.stringify(data);
-        }
-        if (!text) {
-          throw new Error('Worker trả về phản hồi rỗng.');
-        }
-        return text;
+        return res;
       } catch (err) {
         clearTimeout(timeoutId);
         if (err && err.name === 'AbortError') {
-          throw new Error('Quá thời gian chờ phản hồi từ Cloudflare Worker (22s).');
+          throw new Error(`Quá thời gian chờ phản hồi từ Worker (${Math.round(timeoutMs / 1000)}s).`);
         }
         throw err;
       }
     }
 
-    function splitDraftIntoChunks(text, maxChars = 2400) {
+    /**
+     * Gọi Cloudflare Worker Proxy đa tương thích:
+     * 1. Gửi chuẩn { systemPrompt, userPrompt, mode, prompt } với application/json
+     * 2. Nếu trình duyệt chặn CORS preflight (Failed to fetch), tự thử lại bằng text/plain (không kích hoạt OPTIONS preflight)
+     * 3. Nếu Worker trả HTTP 400/422 (yêu cầu chuẩn Gemini contents), tự chuyển sang payload contents/systemInstruction
+     * 4. Tự động thử lại 1 lần nếu gặp lỗi tạm thời (429/502/503/504)
+     */
+    async function callCloudflareWorkerAI(systemPrompt, userPrompt, mode = 'json') {
+      const url = (state.workerUrl || DEFAULT_AI_WORKER_URL || '').trim();
+      if (!url) {
+        throw new Error('Chưa cấu hình URL Cloudflare Worker.');
+      }
+
+      const primaryBody = JSON.stringify({
+        systemPrompt,
+        userPrompt,
+        mode,
+        prompt: `${systemPrompt}\n\n${userPrompt}`
+      });
+
+      const geminiNativeBody = JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: userPrompt }]
+          }
+        ],
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        generationConfig: mode === 'json' ? { responseMimeType: 'application/json' } : {}
+      });
+
+      const sendRequest = async () => {
+        let res;
+        try {
+          res = await executeWorkerFetchWithTimeout(
+            url,
+            { 'Content-Type': 'application/json' },
+            primaryBody,
+            45000
+          );
+        } catch (firstErr) {
+          const isNetworkOrCors =
+            firstErr instanceof TypeError ||
+            /failed to fetch|networkerror|load failed/i.test(String(firstErr && firstErr.message));
+          if (isNetworkOrCors) {
+            try {
+              res = await executeWorkerFetchWithTimeout(
+                url,
+                { 'Content-Type': 'text/plain;charset=UTF-8' },
+                primaryBody,
+                45000
+              );
+            } catch (secondErr) {
+              throw new Error(
+                'Không thể kết nối tới Worker (lỗi mạng, CORS chưa bật trên Worker hoặc sai URL).'
+              );
+            }
+          } else {
+            throw firstErr;
+          }
+        }
+
+        // Nếu Worker kỳ vọng cấu trúc Gemini native { contents, systemInstruction }
+        if (res.status === 400 || res.status === 422) {
+          const fallbackRes = await executeWorkerFetchWithTimeout(
+            url,
+            { 'Content-Type': 'application/json' },
+            geminiNativeBody,
+            45000
+          );
+          if (fallbackRes.ok) {
+            res = fallbackRes;
+          }
+        }
+
+        if (!res.ok) {
+          let errDetail = `HTTP ${res.status}`;
+          try {
+            const errBody = await res.text();
+            if (errBody) {
+              try {
+                const parsedErr = JSON.parse(errBody);
+                const msg =
+                  parsedErr.error?.message ||
+                  (typeof parsedErr.error === 'string' ? parsedErr.error : '') ||
+                  parsedErr.message ||
+                  errBody;
+                errDetail += `: ${String(msg).slice(0, 120)}`;
+              } catch (e) {
+                errDetail += `: ${errBody.replace(/<[^>]*>/g, ' ').trim().slice(0, 120)}`;
+              }
+            }
+          } catch (e) {}
+          const httpError = new Error(errDetail);
+          httpError.status = res.status;
+          throw httpError;
+        }
+
+        const rawResponseText = await res.text();
+        if (!rawResponseText || !rawResponseText.trim()) {
+          throw new Error('Worker trả về nội dung rỗng.');
+        }
+
+        let data = null;
+        try {
+          data = JSON.parse(rawResponseText);
+        } catch (e) {
+          // Trường hợp Worker trả trực tiếp chuỗi văn bản/JSON không bọc object
+          return rawResponseText.trim();
+        }
+
+        if (data && data.error) {
+          const errMsg =
+            data.error.message ||
+            (typeof data.error === 'string' ? data.error : JSON.stringify(data.error));
+          throw new Error(`Lỗi từ Worker: ${errMsg}`);
+        }
+
+        const extracted = extractTextFromWorkerPayload(data);
+        if (extracted) return extracted;
+
+        if (
+          typeof data === 'object' &&
+          (data.rubricBreakdown || data.verificationFlags || data.toneRefinements)
+        ) {
+          return JSON.stringify(data);
+        }
+
+        throw new Error('Không đọc được trường dữ liệu phản hồi từ Worker.');
+      };
+
+      try {
+        return await sendRequest();
+      } catch (err) {
+        const transient = err && [429, 502, 503, 504].includes(err.status);
+        if (transient) {
+          await new Promise((r) => setTimeout(r, 1500));
+          return await sendRequest();
+        }
+        throw err;
+      }
+    }
+
+    function splitDraftIntoChunks(text, maxChars = 4500) {
       const paragraphs = text.split(/\n+/);
       const chunks = [];
       let current = '';
@@ -1839,11 +1988,12 @@
       const localBase = runLocalHeuristicAnalysis(topic, rubric, draft);
       if (mode === 'local') {
         state.workerConnected = false;
+        state.workerLastError = '';
         state.usedEngineLabel = 'Quét cấp tốc (Java Script)';
         return { result: localBase, workerSucceeded: false, errorReason: '' };
       }
 
-      const chunks = splitDraftIntoChunks(draft, 2400);
+      const chunks = splitDraftIntoChunks(draft, 4500);
       const mergedFlags = [...localBase.verificationFlags];
       const mergedTones = [...localBase.toneRefinements];
       let remoteSummary = '';
@@ -1983,6 +2133,7 @@ ${chunks[i]}`;
       }
 
       state.workerConnected = workerSucceeded;
+      state.workerLastError = workerSucceeded ? '' : lastWorkerError;
       state.usedEngineLabel = workerSucceeded
         ? `Cloudflare Worker AI + Từ điển (${chunks.length} đoạn)`
         : 'Quét cấp tốc (Java Script) (Dự phòng)';
@@ -2099,7 +2250,7 @@ ${chunks[i]}`;
       let hintText = '';
       let usedRemoteGrounding = false;
 
-      if (state.engineMode === 'hybrid' && (AI_WORKER_URL || '').trim()) {
+      if (state.engineMode === 'hybrid' && (state.workerUrl || DEFAULT_AI_WORKER_URL || '').trim()) {
         try {
           const prompt = `Hãy kiểm chứng tính xác thực của tuyên bố/số liệu học thuật sau trong bối cảnh Việt Nam hoặc quốc tế. Trả lời ngắn gọn trong 3 gạch đầu dòng tiếng Việt:
 1. Tuyên bố/số liệu này có dấu hiệu sai lệch hay bịa đặt không?
@@ -2116,9 +2267,12 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
           if (aiText && aiText.trim()) {
             hintText = aiText.trim();
             usedRemoteGrounding = true;
+            state.workerConnected = true;
+            state.workerLastError = '';
           }
         } catch (e) {
           hintText = '';
+          state.workerLastError = e && e.message ? e.message : 'Lỗi kết nối Worker';
         }
       }
 
@@ -2763,7 +2917,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
 
     function renderStep0() {
       const wordCount = countWords(state.editedDraft);
-      const chunkCount = splitDraftIntoChunks(state.editedDraft, 2400).length;
+      const chunkCount = splitDraftIntoChunks(state.editedDraft, 4500).length;
 
       return `
         <div class="space-y-3">
@@ -2814,7 +2968,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                   oninput="
                     state.editedDraft = this.value;
                     const wb = document.getElementById('step0-word-badge');
-                    if (wb) wb.textContent = countWords(this.value) + ' từ • ' + splitDraftIntoChunks(this.value, 2400).length + ' đoạn quét';
+                    if (wb) wb.textContent = countWords(this.value) + ' từ • ' + splitDraftIntoChunks(this.value, 4500).length + ' đoạn quét';
                     const ww = document.getElementById('welcome-stat-words');
                     if (ww) ww.textContent = countWords(this.value) + ' từ';
                   "
@@ -2841,7 +2995,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 <!-- Hàng điều khiển 2 cột bằng nhau -->
                 <div class="grid grid-cols-2 gap-2 pt-0.5">
                   <select
-                    onchange="state.engineMode = this.value"
+                    onchange="state.engineMode = this.value; render();"
                     aria-label="Chọn chế độ Worker AI"
                     class="rice-input w-full px-2 py-2 text-xs font-extrabold text-[#124375] cursor-pointer"
                   >
@@ -2863,10 +3017,9 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
           </div>
 
           <!-- Khung "Important message!" kèm ảnh talk.webp trong thư mục images/ -->
-          <div class="flex flex-col sm:flex-row items-center gap-3 pt-1">
+          <div class="flex flex-col sm:flex-row items-center gap-3.5 pt-1">
             <div class="flex flex-col items-center shrink-0" title="Thay ảnh bằng tệp talk.webp trong thư mục images/">
-              <span class="text-[10px] font-bold text-[#59738f] mb-1">integrity badge</span>
-              <div class="w-20 h-20 bg-white border border-[#7c99b8] flex items-center justify-center overflow-hidden p-1 shadow-sm">
+              <div class="w-28 h-28 sm:w-32 sm:h-32 bg-white border border-[#7c99b8] flex items-center justify-center overflow-hidden p-0.5 shadow-sm">
                 <img
                   src="${escapeHtml(resolvedAssetUrls.talk)}"
                   alt="Integrity Mascot"
@@ -2885,11 +3038,11 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                     }
                   "
                 />
-                <span class="${resolvedAssetUrls.talkFailed ? 'inline-flex' : 'hidden'} text-xs font-extrabold text-[#354b63]">💬 talk</span>
+                <span class="${resolvedAssetUrls.talkFailed ? 'inline-flex' : 'hidden'} text-sm font-extrabold text-[#354b63]">💬 talk</span>
               </div>
             </div>
 
-            <div class="rice-speech-bubble flex-1 p-3 text-xs leading-relaxed">
+            <div class="rice-speech-bubble flex-1 p-3.5 text-xs leading-relaxed">
               <div class="font-extrabold text-[#2c4157] mb-0.5">
                 <span>Important message!</span>
               </div>
@@ -2924,8 +3077,22 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 </span>
               </div>
             </div>
-            <div class="p-3 text-xs font-semibold text-[#354b63] leading-relaxed">
-              ${escapeHtml(res.goalDeviationSummary)}
+            <div class="p-3 text-xs font-semibold text-[#354b63] leading-relaxed space-y-2">
+              <div>${escapeHtml(res.goalDeviationSummary)}</div>
+              ${
+                state.engineMode === 'hybrid' && !state.workerConnected && state.workerLastError
+                  ? `<div class="p-2 bg-[#fff1f2] border border-[#fecdd3] text-[11px] text-[#9f1239] flex flex-wrap items-center justify-between gap-2">
+                      <span><strong>Lưu ý kết nối Worker:</strong> ${escapeHtml(state.workerLastError)}</span>
+                      <button
+                        type="button"
+                        onclick="handleRunFullAudit()"
+                        class="rice-btn rice-btn-primary px-2.5 py-1 text-[10.5px] cursor-pointer shrink-0"
+                      >
+                        ↻ Thử kết nối lại Worker AI
+                      </button>
+                    </div>`
+                  : ''
+              }
             </div>
           </div>
 
