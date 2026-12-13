@@ -772,8 +772,8 @@
   </div>
 
   <!-- Thông báo Toast & Modal Thành viên -->
+  <!-- Thông báo Toast -->
   <div id="toast-container" class="fixed top-3 right-3 z-50 max-w-xs w-full pointer-events-none"></div>
-  <div id="members-modal-container"></div>
 
   <!-- Lớp nền mờ khi mở Menu trên điện thoại -->
   <div
@@ -1023,7 +1023,6 @@
       revisionHistory: [],
       studentName: 'Nguyễn Minh Anh',
       studentId: 'SV20230418',
-      showMembersModal: false,
       mp3Tracks: [...MP3_PLAYLIST],
       mp3CurrentIndex: 0,
       mp3IsPlaying: false,
@@ -2654,9 +2653,10 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 <span>giới thiệu & video</span>
               </button>
               <button
+                id="nav-btn-members"
                 type="button"
-                onclick="state.mobileMenuOpen = false; toggleMobileMenu(false); state.showMembersModal = true; renderMembersModal();"
-                class="rice-nav-item cursor-pointer"
+                onclick="state.activeTab = 'members'; state.mobileMenuOpen = false; render();"
+                class="rice-nav-item cursor-pointer ${state.activeTab === 'members' ? 'active' : ''}"
               >
                 <span>thành viên nhóm 27</span>
               </button>
@@ -2804,7 +2804,8 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
         { id: 'nav-btn-step-2', active: state.activeTab === 'workspace' && state.currentStep === 2, enabled: hasResult },
         { id: 'nav-btn-step-3', active: state.activeTab === 'workspace' && state.currentStep === 3, enabled: hasResult },
         { id: 'nav-btn-prompts', active: state.activeTab === 'prompts', enabled: true },
-        { id: 'nav-btn-info', active: state.activeTab === 'info', enabled: true }
+        { id: 'nav-btn-info', active: state.activeTab === 'info', enabled: true },
+        { id: 'nav-btn-members', active: state.activeTab === 'members', enabled: true }
       ];
 
       stepBtns.forEach((cfg) => {
@@ -3733,9 +3734,10 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
 
     function renderInfoTab() {
       return `
-        <div class="space-y-3">
+        <div class="space-y-3 animate-pop">
+          <!-- 1. VIDEO GIỚI THIỆU SẢN PHẨM -->
           <div class="rice-box">
-            <div class="rice-box-header">
+            <div class="rice-box-header flex-wrap">
               <span>Video Giới Thiệu Sản Phẩm ScholarVerify-AI</span>
               <a
                 href="${PROJECT_LINKS.videoUrl}"
@@ -3761,16 +3763,266 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             </div>
           </div>
 
+          <!-- 2. TỔNG QUAN DỰ ÁN & BỐI CẢNH THỰC TIỄN -->
           <div class="rice-box">
-            <div class="rice-box-header">
-              <span>Giới thiệu Công cụ • Nhóm 27 USSH</span>
-              <span>GVHD: TS. Đào Minh Quân</span>
+            <div class="rice-box-header flex-wrap">
+              <span>1. Tổng Quan Dự Án &amp; Bối Cảnh Ra Đời</span>
+              <span>Nhóm 27 • INF1150 10 • GVHD: TS. Đào Minh Quân</span>
             </div>
-            <div class="p-3.5 space-y-2 text-xs sm:text-[13px] font-semibold text-[#354b63] leading-relaxed">
+            <div class="p-3.5 space-y-2.5 text-xs sm:text-[13px] font-semibold text-[#354b63] leading-relaxed">
               <p>
-                <strong>ScholarVerify-AI</strong> được <strong>Nhóm 27 lớp INF1150 10 (USSH)</strong> phát triển theo triết lý <strong>Human-in-the-Loop (Con người làm trung tâm)</strong>: hỗ trợ rà soát toàn văn bài luận bất kể độ dài, tô sáng trực quan từng câu từ cần chỉnh sửa và lưu vết toàn bộ quá trình tự biên tập để giữ vững liêm chính học thuật.
+                <strong>ScholarVerify-AI</strong> (<em>Trợ lý Phản hồi &amp; Kiểm chứng Liêm chính Học thuật</em>) là ứng dụng web được phát triển bởi <strong>Nhóm 27 — Trường Đại học Khoa học Xã hội và Nhân văn (USSH)</strong> trong khuôn khổ học phần <em>Ứng dụng AI trong học tập và nghề nghiệp (INF1150 10)</em>. Sản phẩm giải quyết trực diện bài toán chất lượng và đạo đức học thuật khi sinh viên đại học sử dụng Trí tuệ nhân tạo tạo sinh (Generative AI) để thực hiện tiểu luận, báo cáo học phần và nghiên cứu khoa học.
               </p>
-              <div class="pt-1">
+
+              <div class="p-2.5 bg-[#f4f9fe] border border-[#b2c8df] space-y-1.5 text-xs">
+                <div class="font-extrabold text-[#124375]">Cơ sở nghiên cứu thực tiễn &amp; Số liệu khảo sát:</div>
+                <ul class="list-disc list-inside space-y-1 text-[#354b63]">
+                  <li>
+                    <strong>Mức độ tự tin và năng lực làm chủ AI còn hạn chế:</strong> Nghiên cứu của <em>Bùi Thị Lan Anh và cs. (2026)</em> trên 310 sinh viên năm thứ 4 tại Học viện Y Dược học Cổ truyền Việt Nam cho thấy <strong>59,0%</strong> sinh viên chỉ tự tin ở mức trung bình khi dùng AI và chỉ <strong>7,7%</strong> đạt mức tự tin cao. Đồng thời, <em>Võ Trương Hoàng Oanh (2026)</em> chỉ ra sự thiếu hụt đồng bộ về kỹ năng đặt câu lệnh, kiểm chứng nguồn tin và nguy cơ lệ thuộc vào công cụ.
+                  </li>
+                  <li>
+                    <strong>Khoảng cách lớn trong kỹ năng đặt câu lệnh (Prompting):</strong> Nghiên cứu của <em>Sawalha và cs. (2024)</em> ghi nhận khoảng <strong>47%</strong> trường hợp sinh viên chỉ sao chép và dán nguyên văn đề bài vào ChatGPT. Tương tự, <em>Fu và cs. (2026)</em> chỉ ra dù nhận thức được vai trò của prompt, chỉ <strong>4,3%</strong> câu lệnh thực tế áp dụng các kỹ thuật prompting có cấu trúc.
+                  </li>
+                </ul>
+              </div>
+
+              <!-- 3 Vấn đề trọng tâm -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-0.5">
+                <div class="p-2.5 bg-white border border-[#b2c8df] space-y-1">
+                  <div class="text-[11px] font-extrabold text-[#124375] bg-[#dce8f5] px-1.5 py-0.5">
+                    Vấn đề 1 • Thiếu phản hồi kịp thời
+                  </div>
+                  <p class="text-[11.5px] text-[#466280]">
+                    Sinh viên ít nhận được góp ý chi tiết từ giảng viên trong giai đoạn viết nháp, dẫn tới bài làm dễ lan man, lệch trọng tâm hoặc không khớp tiêu chí Rubric chấm điểm.
+                  </p>
+                </div>
+
+                <div class="p-2.5 bg-white border border-[#b2c8df] space-y-1">
+                  <div class="text-[11px] font-extrabold text-[#124375] bg-[#dce8f5] px-1.5 py-0.5">
+                    Vấn đề 2 • Prompt thiếu định hướng
+                  </div>
+                  <p class="text-[11.5px] text-[#466280]">
+                    Thói quen đặt câu hỏi chung chung, thiếu bối cảnh và thang đo đánh giá khiến AI trả về nội dung hời hợt, thiếu chiều sâu lập luận học thuật.
+                  </p>
+                </div>
+
+                <div class="p-2.5 bg-white border border-[#b2c8df] space-y-1">
+                  <div class="text-[11px] font-extrabold text-[#9f1239] bg-[#ffe4e6] px-1.5 py-0.5">
+                    Vấn đề 3 • Ảo giác AI (Hallucination)
+                  </div>
+                  <p class="text-[11.5px] text-[#466280]">
+                    AI thường tự bịa số liệu thống kê, tên nghiên cứu hoặc mã DOI nghe rất thuyết phục nhưng không tồn tại, đẩy sinh viên vào rủi ro vi phạm liêm chính học thuật.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. TRIẾT LÝ HUMAN-IN-THE-LOOP & ĐỐI TƯỢNG PHỤC VỤ -->
+          <div class="rice-box">
+            <div class="rice-box-header flex-wrap">
+              <span>2. Triết Lý Human-in-the-Loop &amp; Đối Tượng Mục Tiêu</span>
+              <span>Chống viết hộ • Đề cao tự chủ học thuật</span>
+            </div>
+            <div class="p-3.5 space-y-2.5 text-xs leading-relaxed text-[#354b63]">
+              <p class="font-semibold">
+                Khác với các công cụ AI tạo sinh thông thường dễ bị lạm dụng để “viết hộ” toàn bộ bài luận, <strong>ScholarVerify-AI</strong> vận hành theo mô hình <strong>Human-in-the-Loop (Con người làm trung tâm)</strong>: AI chỉ đóng vai trò <em>người phản biện sơ bộ và bộ lọc cảnh báo rủi ro</em>, còn sinh viên là chủ thể trực tiếp tra cứu tài liệu gốc, quyết định từng chỉnh sửa và chịu trách nhiệm cuối cùng với bài viết.
+              </p>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div class="p-2.5 bg-white border border-[#b2c8df] space-y-1">
+                  <div class="font-extrabold text-[#124375]">3 Nhóm Sinh Viên Trọng Tâm:</div>
+                  <ul class="list-disc list-inside space-y-1 text-[11.5px] font-semibold text-[#466280]">
+                    <li><strong>Nhóm cần phản biện cấu trúc:</strong> Sinh viên đang hoàn thiện tiểu luận, báo cáo học phần nhưng thiếu phản hồi sát sao trước khi nộp bài.</li>
+                    <li><strong>Nhóm dùng AI tự phát:</strong> Sinh viên đã dùng ChatGPT/Gemini nhưng chưa có quy trình chuẩn hóa học thuật, dễ lệ thuộc vào câu trả lời có sẵn.</li>
+                    <li><strong>Nhóm thiếu kỹ năng kiểm chứng:</strong> Sinh viên chưa thành thạo cách thiết kế prompt theo Rubric và chưa có thói quen đối chiếu nguồn trích dẫn gốc.</li>
+                  </ul>
+                </div>
+
+                <div class="p-2.5 bg-white border border-[#b2c8df] space-y-1">
+                  <div class="font-extrabold text-[#124375]">5 Cam Kết Thiết Kế Cốt Lõi:</div>
+                  <ul class="list-disc list-inside space-y-1 text-[11.5px] font-semibold text-[#466280]">
+                    <li>Chấm chéo bản nháp dựa trên <strong>Đề bài và Rubric cụ thể</strong> của từng môn học.</li>
+                    <li>Chỉ rõ lỗ hổng lập luận và đặt <strong>câu hỏi gợi mở tư duy phản biện</strong>.</li>
+                    <li>Phát hiện, gắn cờ mọi số liệu và trích dẫn nghi vấn để ngăn chặn <em>ảo giác AI</em>.</li>
+                    <li>Gợi ý nâng cấp thuật ngữ học thuật kèm giải thích, <strong>không viết thay toàn bài</strong>.</li>
+                    <li>Lưu vết toàn bộ lịch sử chỉnh sửa để minh bạch hóa quá trình sử dụng AI.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. BẢN CHẤT CÔNG NGHỆ & KIẾN TRÚC VẬN HÀNH CỦA WEBSITE -->
+          <div class="rice-box">
+            <div class="rice-box-header flex-wrap">
+              <span>3. Bản Chất Công Nghệ &amp; Kiến Trúc Vận Hành Website</span>
+              <span>Hybrid AI Engine • Full-Text Audit</span>
+            </div>
+            <div class="p-3.5 space-y-2.5 text-xs leading-relaxed text-[#354b63]">
+              <p class="font-semibold">
+                Về mặt kỹ thuật, <strong>ScholarVerify-AI</strong> được xây dựng dưới dạng ứng dụng web đơn trang gọn nhẹ (<em>Single-File Web Application</em>) chạy trực tiếp trên mọi trình duyệt máy tính và điện thoại mà không cần cài đặt phần mềm hay đăng ký tài khoản phức tạp:
+              </p>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div class="p-2.5 bg-[#f4f9fe] border border-[#b2c8df] space-y-1">
+                  <div class="font-extrabold text-[#124375]">⚡ Động cơ Phân tích Lai (Hybrid AI Engine)</div>
+                  <p class="text-[11.5px] font-semibold text-[#466280]">
+                    Kết hợp giữa <strong>Cloudflare Worker AI Proxy</strong> (xử lý ngôn ngữ sâu theo bộ prompt ràng buộc vai trò) và <strong>Bộ quét JavaScript + Từ điển Học thuật cục bộ</strong> (nhận diện tức thì hơn 20 nhóm lỗi khẩu ngữ, cảm tính, tuyệt đối hóa và biểu thức số liệu). Khi mạng yếu hoặc máy chủ bận, hệ thống tự động chuyển sang chế độ quét cục bộ để bảo đảm trải nghiệm liền mạch.
+                  </p>
+                </div>
+
+                <div class="p-2.5 bg-[#f4f9fe] border border-[#b2c8df] space-y-1">
+                  <div class="font-extrabold text-[#124375]">📄 Cơ chế Phân đoạn Quét Toàn Văn (Smart Chunking)</div>
+                  <p class="text-[11.5px] font-semibold text-[#466280]">
+                    Thay vì cắt xén văn bản khi gặp tiểu luận dài, thuật toán tự động tách bản nháp theo ranh giới đoạn văn (~4.500 ký tự/đoạn), gửi phân tích tuần tự và hợp nhất toàn bộ cờ kiểm chứng cùng gợi ý sửa từ trên toàn bộ bài viết.
+                  </p>
+                </div>
+
+                <div class="p-2.5 bg-[#f4f9fe] border border-[#b2c8df] space-y-1">
+                  <div class="font-extrabold text-[#124375]">🔎 Liên kết Đối chiếu Học thuật Trực tiếp</div>
+                  <p class="text-[11.5px] font-semibold text-[#466280]">
+                    Ở mỗi thẻ cảnh báo số liệu, hệ thống tự động trích xuất thực thể (tên tổ chức, năm công bố, từ khóa cốt lõi) để tạo liên kết tra cứu nhanh sang <strong>Google Scholar</strong> và <strong>Semantic Scholar</strong>, giúp sinh viên đối chiếu tài liệu gốc chỉ bằng một cú nhấp chuột.
+                  </p>
+                </div>
+
+                <div class="p-2.5 bg-[#f4f9fe] border border-[#b2c8df] space-y-1">
+                  <div class="font-extrabold text-[#124375]">📜 Lưu vết Lịch sử &amp; Xuất Phụ lục Minh bạch</div>
+                  <p class="text-[11.5px] font-semibold text-[#466280]">
+                    Mọi thao tác sửa từ, lưu mốc thủ công hay khôi phục phiên bản đều được ghi nhận theo mốc thời gian thực (<em>Revision History</em>) và xuất thành tệp <strong>Phụ lục Minh bạch Sử dụng AI (.TXT)</strong> kèm họ tên, MSSV để sinh viên nộp cùng bài luận.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. QUY TRÌNH KHÉP KÍN 4 GIAI ĐOẠN -->
+          <div class="rice-box">
+            <div class="rice-box-header flex-wrap">
+              <span>4. Quy Trình Sử Dụng Khép Kín 4 Bước (Bước 0 → Bước 3)</span>
+              <span>3 Mô-đun phối hợp</span>
+            </div>
+            <div class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+              <div class="p-2.5 bg-white border border-[#b2c8df] space-y-1">
+                <div class="font-extrabold text-[#124375]">Bước 0 • Nhập bài &amp; Đề bài</div>
+                <p class="text-[11px] font-semibold text-[#466280]">
+                  Cung cấp Đề bài, Rubric chấm điểm và Bản nháp toàn văn. Hệ thống thống kê số từ, số đoạn quét và khởi chạy kiểm định.
+                </p>
+              </div>
+              <div class="p-2.5 bg-white border border-[#b2c8df] space-y-1">
+                <div class="font-extrabold text-[#124375]">Bước 1 • Soi Rubric &amp; Cấu trúc</div>
+                <p class="text-[11px] font-semibold text-[#466280]">
+                  Đánh giá mức độ bám sát từng tiêu chí (<em>Đạt / Cần bổ sung / Lệch mục tiêu</em>), chỉ ra lỗ hổng logic và đặt câu hỏi tự vấn.
+                </p>
+              </div>
+              <div class="p-2.5 bg-white border border-[#b2c8df] space-y-1">
+                <div class="font-extrabold text-[#124375]">Bước 2 • Bảng Cờ Kiểm Chứng</div>
+                <p class="text-[11px] font-semibold text-[#466280]">
+                  Gắn cờ các câu chứa số liệu/trích dẫn thiếu nguồn. Sinh viên tra cứu Google Scholar, nhập nguồn APA/DOI hoặc ghi chú loại bỏ.
+                </p>
+              </div>
+              <div class="p-2.5 bg-white border border-[#b2c8df] space-y-1">
+                <div class="font-extrabold text-[#124375]">Bước 3 • Highlight &amp; Xuất Tệp</div>
+                <p class="text-[11px] font-semibold text-[#466280]">
+                  Tương tác trực tiếp trên bản đồ tô sáng 3 màu (Vàng: cần sửa, Xanh ngọc: đã sửa, Hồng: cờ nguồn) và tải Phụ lục liêm chính.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. THỬ NGHIỆM THỰC CHỨNG, GIỚI HẠN & CẢI TIẾN -->
+          <div class="rice-box">
+            <div class="rice-box-header flex-wrap">
+              <span>5. Kết Quả Thử Nghiệm Thực Chứng, Giới Hạn &amp; Hướng Cải Tiến</span>
+              <span>Kiểm định thực tế</span>
+            </div>
+            <div class="p-3.5 space-y-2.5 text-xs leading-relaxed text-[#354b63]">
+              <p class="font-semibold">
+                Nhóm đã thử nghiệm hệ thống trên bản nháp chủ đề <em>“Tác động của Generative AI đến năng suất và yêu cầu kỹ năng của sinh viên khối ngành Kinh tế - Quản trị tại Việt Nam giai đoạn 2023–2025”</em> có cài sẵn các lỗi ngụy tạo dữ liệu và văn phong cảm tính:
+              </p>
+
+              <div class="overflow-x-auto border border-[#b2c8df] bg-white">
+                <table class="w-full text-left border-collapse text-[11px]">
+                  <thead>
+                    <tr class="bg-[#dce8f5] text-[#124375] border-b border-[#b2c8df]">
+                      <th class="p-2 font-extrabold">Loại lỗi cài đặt trong bản nháp</th>
+                      <th class="p-2 font-extrabold">Kết quả phát hiện &amp; xử lý của ScholarVerify-AI</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#dce8f5] font-semibold text-[#354b63]">
+                    <tr>
+                      <td class="p-2 align-top">
+                        <strong>Ngôn từ cảm tính, phóng đại:</strong> <em>“làm mưa làm gió”</em>, <em>“thay đổi hoàn toàn”</em>, <em>“cấm tuyệt đối”</em>, <em>“đi xuống trầm trọng”</em>.
+                      </td>
+                      <td class="p-2 align-top">
+                        Khoanh vùng chính xác từng cụm từ khẩu ngữ và đề xuất diễn đạt khách quan, trung tính hơn (ví dụ: <em>“tái định hình đáng kể”</em>, <em>“áp dụng cơ chế kiểm soát nghiêm ngặt”</em>).
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="p-2 align-top">
+                        <strong>Trích dẫn thiếu tên tác giả:</strong> <em>“Nghiên cứu của Đại học Harvard năm 2024, 89% sinh viên kinh tế sử dụng AI...”</em>
+                      </td>
+                      <td class="p-2 align-top">
+                        Gắn cờ cảnh báo thiếu tên tác giả/DOI (thực tế gắn với khảo sát của <em>Hirabayashi và cs., 2024</em> trên mẫu 326 sinh viên), yêu cầu sinh viên chuẩn hóa trích dẫn.
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="p-2 align-top">
+                        <strong>Số liệu bịa đặt (Hallucination):</strong> <em>“Năng suất tăng gấp 3 lần”</em>; <em>“Bộ Giáo dục thống kê 65% đạo văn tại Hà Nội”</em>.
+                      </td>
+                      <td class="p-2 align-top">
+                        Xếp vào nhóm <strong>Rủi ro cao</strong> do không có văn bản công bố gốc xác thực, hướng dẫn sinh viên xóa bỏ con số ước đoán để giữ tính liêm chính.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-0.5">
+                <div class="p-2.5 bg-[#fff5f6] border border-[#fecdd3] space-y-1">
+                  <div class="font-extrabold text-[#9f1239]">3 Giới Hạn Khách Quan Hiện Tại:</div>
+                  <ul class="list-disc list-inside space-y-1 text-[11px] font-semibold text-[#881337]">
+                    <li>Việc gắn cờ hỗ trợ nhận diện rủi ro chứ chưa thể tự động xác thực 100% mọi tài liệu sau tường phí (paywall).</li>
+                    <li>Độ sâu phản biện phụ thuộc vào mức độ chi tiết của Đề bài và Rubric mà sinh viên cung cấp ban đầu.</li>
+                    <li>Công cụ đóng vai trò trợ lý phản biện sơ bộ, không thay thế đánh giá chuyên môn của giảng viên hướng dẫn.</li>
+                  </ul>
+                </div>
+
+                <div class="p-2.5 bg-[#eefaf4] border border-[#a7f3d0] space-y-1">
+                  <div class="font-extrabold text-[#065f46]">3 Định Hướng Cải Tiến Tiếp Theo:</div>
+                  <ul class="list-disc list-inside space-y-1 text-[11px] font-semibold text-[#065f46]">
+                    <li>Tích hợp truy xuất trực tiếp siêu dữ liệu DOI qua Crossref / OpenAlex để đối chiếu tự động tên tác giả và tạp chí.</li>
+                    <li>Nâng cấp bộ phân tích logic để kiểm tra chặt chẽ tính nhất quán giữa luận điểm, bằng chứng và kết luận từng đoạn.</li>
+                    <li>Mở rộng bộ từ điển thuật ngữ chuyên sâu theo từng nhóm ngành (Kinh tế, Khoa học Xã hội, Luật, Kỹ thuật).</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7. TÀI LIỆU THAM KHẢO KHOA HỌC & ĐÓNG GÓP Ý KIẾN -->
+          <div class="rice-box">
+            <div class="rice-box-header flex-wrap">
+              <span>6. Tài Liệu Tham Khảo Khoa Học &amp; Kênh Đóng Góp</span>
+              <span>Chuẩn trích dẫn APA 7</span>
+            </div>
+            <div class="p-3.5 space-y-2.5 text-xs text-[#354b63]">
+              <ol class="list-decimal list-inside space-y-1.5 text-[11px] font-semibold text-[#466280] leading-relaxed">
+                <li>
+                  Bùi, T. L. A., Hoàng, T. T. H., Nguyễn, T. T. T., Nguyễn, T. N. T., &amp; Đỗ, T. T. X. (2026). Ứng dụng trí tuệ nhân tạo trong học tập của sinh viên năm thứ 4: Góc nhìn từ nghiên cứu định tính tại Học viện Y Dược học Cổ truyền Việt Nam. <em>Tâm lý - Giáo dục</em>, 32(7), 263–267.
+                </li>
+                <li>
+                  Fu, Y., Wester, J., van Berkel, N., &amp; Hiniker, A. (2026). How college students use AI to navigate course readings: Evidence from an 8-week study. <em>Human–Computer Interaction</em>. https://doi.org/10.1080/07370024.2026.2713505
+                </li>
+                <li>
+                  Sawalha, G., Taj, I., &amp; Shoufan, A. (2024). Analyzing student prompts and their effect on ChatGPT’s performance. <em>Cogent Education</em>, 11(1), Article 2397200. https://doi.org/10.1080/2331186X.2024.2397200
+                </li>
+                <li>
+                  Võ, T. H. O. (2026). Nâng cao năng lực sử dụng trí tuệ nhân tạo tạo sinh cho sinh viên đại học: Thực trạng và giải pháp. <em>Tạp chí Công Thương – Các kết quả nghiên cứu khoa học và ứng dụng công nghệ</em>, (25/2026).
+                </li>
+              </ol>
+
+              <div class="pt-1.5 border-t border-[#dce8f5] flex flex-wrap items-center justify-between gap-2">
                 <a
                   href="${GOOGLE_FORM_URL}"
                   target="_blank"
@@ -3780,6 +4032,9 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                   <i data-lucide="send" class="w-3.5 h-3.5"></i>
                   <span>Gửi Ý Kiến Đóng Góp Qua Google Form</span>
                 </a>
+                <span class="text-[11px] font-bold text-[#4e7399]">
+                  Học phần: HK261 INF1150 10 • Nhóm 27 — USSH
+                </span>
               </div>
             </div>
           </div>
@@ -3787,68 +4042,164 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
       `;
     }
 
-    function renderMembersModal() {
-      const container = document.getElementById('members-modal-container');
-      if (!container) return;
-      if (!state.showMembersModal) {
-        container.innerHTML = '';
-        return;
-      }
-
+    function renderMembersTab() {
       const members = [
-        { name: 'Nguyễn Văn Toàn', role: 'Developer', highlight: true },
-        { name: 'Nguyễn Lê Thu Trang', role: 'Thành viên Nhóm 27', highlight: false },
-        { name: 'Nguyễn Song Thư', role: 'Thành viên Nhóm 27', highlight: false },
-        { name: 'Trần Anh Thư', role: 'Thành viên Nhóm 27', highlight: false },
-        { name: 'Nguyễn Hoàng Thương', role: 'Thành viên Nhóm 27', highlight: false }
+        {
+          imgNum: 1,
+          name: 'Nguyễn Văn Toàn',
+          mssv: '26031337',
+          sbd: '143',
+          note: 'Developer',
+          isHighlight: true,
+          tasks: [
+            'Lên ý tưởng cho đề tài, đưa ra các giải pháp',
+            'Phụ trách về sản phẩm của nhóm',
+            'Tham gia đánh giá mức độ hoàn thành'
+          ]
+        },
+        {
+          imgNum: 2,
+          name: 'Nguyễn Lê Thu Trang',
+          mssv: '26031344',
+          sbd: '144',
+          note: '',
+          isHighlight: false,
+          tasks: [
+            'Phân công công việc cho các thành viên trong nhóm',
+            'Lên ý tưởng cho đề tài, giải pháp cho vấn đề',
+            'Tổng hợp nội dung, chỉnh sửa hình thức',
+            'Tham gia đánh giá mức độ hoàn thành'
+          ]
+        },
+        {
+          imgNum: 3,
+          name: 'Nguyễn Song Thư',
+          mssv: '26031330',
+          sbd: '140',
+          note: '',
+          isHighlight: false,
+          tasks: [
+            'Lên ý tưởng cho đề tài, đưa ra các giải pháp',
+            'Phụ trách về Nhật ký sử dụng AI',
+            'Tham gia đánh giá mức độ hoàn thành'
+          ]
+        },
+        {
+          imgNum: 4,
+          name: 'Trần Anh Thư',
+          mssv: '26031332',
+          sbd: '141',
+          note: '',
+          isHighlight: false,
+          tasks: [
+            'Lên ý tưởng cho đề tài, đưa ra các giải pháp',
+            'Phụ trách về Nhật ký sử dụng AI',
+            'Tham gia đánh giá mức độ hoàn thành'
+          ]
+        },
+        {
+          imgNum: 5,
+          name: 'Nguyễn Hoàng Thương',
+          mssv: '26031333',
+          sbd: '142',
+          note: '',
+          isHighlight: false,
+          tasks: [
+            'Lên ý tưởng cho đề tài, đưa ra các giải pháp',
+            'Phụ trách về việc hoàn thiện hồ sơ giải pháp của vấn đề',
+            'Tham gia đánh giá mức độ hoàn thành'
+          ]
+        }
       ];
 
-      container.innerHTML = `
-        <div
-          class="fixed inset-0 z-50 bg-[#24384d]/45 backdrop-blur-sm flex items-center justify-center p-4"
-          onclick="if(event.target === this){ state.showMembersModal = false; renderMembersModal(); }"
-        >
-          <div class="rice-main-shell max-w-md w-full animate-pop">
-            <div class="rice-box-header">
-              <span>Thành viên Nhóm 27 - USSH</span>
-              <button
-                type="button"
-                onclick="state.showMembersModal = false; renderMembersModal();"
-                class="rice-btn px-2 py-0.5 text-[11px] cursor-pointer"
-              >
-                ✕ Đóng
-              </button>
+      return `
+        <div class="space-y-3 animate-pop">
+          <div class="rice-box">
+            <div class="rice-box-header flex-wrap border-b-0">
+              <span>Thành viên Nhóm 27 — USSH (INF1150 10)</span>
+              <span class="text-[10.5px] font-bold text-[#4e7399]">GVHD: TS. Đào Minh Quân</span>
             </div>
-            <div class="p-3.5 space-y-2 bg-white">
-              ${members
-                .map(
-                  (m, idx) => `
-                  <div class="p-2 border border-[#b5cde6] flex items-center justify-between gap-2 text-xs ${
-                    m.highlight ? 'bg-[#e6f1fc]' : 'bg-[#f8fbff]'
-                  }">
-                    <div class="flex items-center gap-2">
-                      <span class="w-5 h-5 bg-white border border-[#7c99b8] flex items-center justify-center text-[11px] font-extrabold">
-                        ${idx + 1}
-                      </span>
-                      <span class="font-extrabold text-[#24384d]">${escapeHtml(m.name)}</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${members
+              .map((m) => {
+                const nameParts = m.name.trim().split(/\s+/);
+                const initials = nameParts.slice(-2).map((w) => w[0]).join('').toUpperCase();
+
+                return `
+                  <div class="rice-box p-3 flex items-start gap-3 ${m.isHighlight ? 'bg-[#eef6fd]' : ''}">
+                    <!-- Ảnh đại diện hình tròn nạp từ images/{imgNum}.jpg -->
+                    <div class="flex flex-col items-center shrink-0">
+                      <div
+                        class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white border-2 ${
+                          m.isHighlight ? 'border-[#547da6]' : 'border-[#8faec9]'
+                        } flex items-center justify-center overflow-hidden p-0.5 shadow-sm"
+                        title="Đặt tệp ${m.imgNum}.jpg vào thư mục images/ để hiển thị ảnh của ${escapeHtml(m.name)}"
+                      >
+                        <img
+                          src="images/${m.imgNum}.jpg"
+                          alt="${escapeHtml(m.name)}"
+                          class="w-full h-full object-cover rounded-full"
+                          onerror="
+                            const step = Number(this.dataset.step || 0);
+                            const fallbacks = ['images/${m.imgNum}.png', 'images/${m.imgNum}.webp', 'images/${m.imgNum}.jpeg'];
+                            if (step < fallbacks.length) {
+                              this.dataset.step = String(step + 1);
+                              this.src = fallbacks[step];
+                            } else {
+                              this.style.display = 'none';
+                              this.nextElementSibling.style.display = 'inline-flex';
+                            }
+                          "
+                        />
+                        <span class="hidden w-full h-full rounded-full bg-gradient-to-b from-[#eef6fd] to-[#c6dcf2] items-center justify-center text-sm sm:text-base font-extrabold text-[#124375]">
+                          ${escapeHtml(initials)}
+                        </span>
+                      </div>
                     </div>
-                    <span class="px-2 py-0.5 border border-[#9cb5cf] text-[10px] font-extrabold ${
-                      m.highlight ? 'bg-[#7fa6cc] text-white' : 'bg-white text-[#466280]'
-                    }">
-                      ${escapeHtml(m.role)}
-                    </span>
+
+                    <!-- Thông tin họ tên, MSSV, SBD & phân công công việc -->
+                    <div class="flex-1 min-w-0 space-y-1.5 text-xs">
+                      <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <h3 class="text-sm font-extrabold text-[#124375] leading-snug">
+                          ${escapeHtml(m.name)}
+                        </h3>
+                        ${
+                          m.note
+                            ? `<span class="px-2 py-0.5 border text-[10px] font-extrabold shrink-0 bg-[#6892bc] text-white border-[#3c5d7e]">
+                                ${escapeHtml(m.note)}
+                              </span>`
+                            : ''
+                        }
+                      </div>
+
+                      <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                        <span class="px-2 py-0.5 bg-white border border-[#b2c8df] font-bold text-[#124375]">
+                          MSSV: <strong>${escapeHtml(m.mssv)}</strong>
+                        </span>
+                        <span class="px-2 py-0.5 bg-white border border-[#b2c8df] font-bold text-[#4e7399]">
+                          SBD: <strong>${escapeHtml(m.sbd)}</strong>
+                        </span>
+                      </div>
+
+                      <div class="p-2 bg-white border border-[#dce8f5] text-[11px] text-[#354b63] space-y-0.5">
+                        <div class="font-extrabold text-[#124375]">Phân công công việc:</div>
+                        <ul class="list-disc list-inside space-y-0.5 font-semibold text-[#466280]">
+                          ${m.tasks.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
+                        </ul>
+                      </div>
+                    </div>
                   </div>
-                `
-                )
-                .join('')}
-            </div>
+                `;
+              })
+              .join('')}
           </div>
         </div>
       `;
     }
 
     function render() {
-      renderMembersModal();
       const container = document.getElementById('rice-app-container');
       if (!container) return;
 
@@ -3901,6 +4252,8 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
         else rightBodyHtml = renderStep3();
       } else if (state.activeTab === 'prompts') {
         rightBodyHtml = renderPromptsTab();
+      } else if (state.activeTab === 'members') {
+        rightBodyHtml = renderMembersTab();
       } else {
         rightBodyHtml = renderInfoTab();
       }
