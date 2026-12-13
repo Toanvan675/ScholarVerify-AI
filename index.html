@@ -771,7 +771,6 @@
     </div>
   </div>
 
-  <!-- Thông báo Toast & Modal Thành viên -->
   <!-- Thông báo Toast -->
   <div id="toast-container" class="fixed top-3 right-3 z-50 max-w-xs w-full pointer-events-none"></div>
 
@@ -859,7 +858,7 @@
             class="rice-blinkie cursor-pointer hover:bg-white transition-colors"
             title="Phát lại màn hình Intro mây trắng trời xanh"
           >
-            xem intro
+            Xem intro
           </button>
           <span class="rice-blinkie">full-text audit</span>
           <span class="rice-blinkie">live highlight</span>
@@ -919,6 +918,7 @@
     // =========================================================================
     const DEFAULT_AI_WORKER_URL = 'https://calm-heart-fe62.toanvan675.workers.dev';
     const GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScv-3_2z_sH4yuBSQTLdD0XY51qMHFSYnq19FAMNSIm87_uaQ/viewform?usp=publish-editor';
+    const GOOGLE_FORM_EMBED_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScv-3_2z_sH4yuBSQTLdD0XY51qMHFSYnq19FAMNSIm87_uaQ/viewform?embedded=true';
 
     const SAMPLE_DATA = {
       topic: 'Phân tích tác động của Trí tuệ nhân tạo tạo sinh (Generative AI) đến năng suất và yêu cầu kỹ năng của sinh viên khối ngành Kinh tế - Quản trị tại Việt Nam giai đoạn 2023–2025.',
@@ -2600,7 +2600,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 onclick="state.activeTab = 'workspace'; state.currentStep = 0; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item cursor-pointer ${state.activeTab === 'workspace' && state.currentStep === 0 ? 'active' : ''}"
               >
-                <span>0. nhập bài & đề bài</span>
+                <span>Nhập bài</span>
               </button>
               <button
                 id="nav-btn-step-1"
@@ -2609,7 +2609,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 onclick="state.activeTab = 'workspace'; state.currentStep = 1; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item ${hasResult ? 'cursor-pointer' : ''} ${state.activeTab === 'workspace' && state.currentStep === 1 ? 'active' : ''}"
               >
-                <span id="nav-label-step-1" class="truncate">1. soi rubric (${stats.rubricDone}/${stats.rubricTotal})</span>
+                <span id="nav-label-step-1" class="truncate">1. Soi rubric (${stats.rubricDone}/${stats.rubricTotal})</span>
               </button>
               <button
                 id="nav-btn-step-2"
@@ -2618,7 +2618,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 onclick="state.activeTab = 'workspace'; state.currentStep = 2; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item ${hasResult ? 'cursor-pointer' : ''} ${state.activeTab === 'workspace' && state.currentStep === 2 ? 'active' : ''}"
               >
-                <span id="nav-label-step-2" class="truncate">2. bảng cờ (${stats.flagsDone}/${stats.flagsTotal})</span>
+                <span id="nav-label-step-2" class="truncate">2. Bảng cờ (${stats.flagsDone}/${stats.flagsTotal})</span>
               </button>
               <button
                 id="nav-btn-step-3"
@@ -2627,7 +2627,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 onclick="state.activeTab = 'workspace'; state.currentStep = 3; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item ${hasResult ? 'cursor-pointer' : ''} ${state.activeTab === 'workspace' && state.currentStep === 3 ? 'active' : ''}"
               >
-                <span id="nav-label-step-3" class="truncate">3. highlight & sửa (${stats.toneApplied}/${stats.toneTotal})</span>
+                <span id="nav-label-step-3" class="truncate">3. Highlight & sửa (${stats.toneApplied}/${stats.toneTotal})</span>
               </button>
             </div>
           </div>
@@ -2642,7 +2642,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 onclick="state.activeTab = 'prompts'; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item cursor-pointer ${state.activeTab === 'prompts' ? 'active' : ''}"
               >
-                <span>bộ prompt chuẩn</span>
+                <span>Bộ prompt chuẩn</span>
               </button>
               <button
                 id="nav-btn-info"
@@ -2650,7 +2650,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 onclick="state.activeTab = 'info'; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item cursor-pointer ${state.activeTab === 'info' ? 'active' : ''}"
               >
-                <span>giới thiệu & video</span>
+                <span>Giới thiệu</span>
               </button>
               <button
                 id="nav-btn-members"
@@ -2658,7 +2658,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 onclick="state.activeTab = 'members'; state.mobileMenuOpen = false; render();"
                 class="rice-nav-item cursor-pointer ${state.activeTab === 'members' ? 'active' : ''}"
               >
-                <span>thành viên nhóm 27</span>
+                <span>Thành viên</span>
               </button>
             </div>
           </div>
@@ -2667,24 +2667,22 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
           <div>
             <div class="rice-nav-group-title mb-1">for you</div>
             <div>
-              <a
-                href="${GOOGLE_FORM_URL}"
-                target="_blank"
-                rel="noopener noreferrer"
-                onclick="state.mobileMenuOpen = false; toggleMobileMenu(false);"
-                class="rice-nav-item cursor-pointer"
+              <button
+                id="nav-btn-video"
+                type="button"
+                onclick="openVideoOnUi();"
+                class="rice-nav-item cursor-pointer ${state.activeTab === 'video' ? 'active' : ''}"
               >
-                <span>gửi góp ý (google form)</span>
-              </a>
-              <a
-                href="${PROJECT_LINKS.videoUrl}"
-                target="_blank"
-                rel="noopener noreferrer"
-                onclick="state.mobileMenuOpen = false; toggleMobileMenu(false);"
-                class="rice-nav-item cursor-pointer"
+                <span>Video</span>
+              </button>
+              <button
+                id="nav-btn-feedback"
+                type="button"
+                onclick="state.activeTab = 'feedback'; state.mobileMenuOpen = false; render();"
+                class="rice-nav-item cursor-pointer ${state.activeTab === 'feedback' ? 'active' : ''}"
               >
-                <span>xem video giới thiệu</span>
-              </a>
+                <span>Gửi góp ý</span>
+              </button>
             </div>
           </div>
 
@@ -2805,7 +2803,9 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
         { id: 'nav-btn-step-3', active: state.activeTab === 'workspace' && state.currentStep === 3, enabled: hasResult },
         { id: 'nav-btn-prompts', active: state.activeTab === 'prompts', enabled: true },
         { id: 'nav-btn-info', active: state.activeTab === 'info', enabled: true },
-        { id: 'nav-btn-members', active: state.activeTab === 'members', enabled: true }
+        { id: 'nav-btn-members', active: state.activeTab === 'members', enabled: true },
+        { id: 'nav-btn-video', active: state.activeTab === 'video', enabled: true },
+        { id: 'nav-btn-feedback', active: state.activeTab === 'feedback', enabled: true }
       ];
 
       stepBtns.forEach((cfg) => {
@@ -2819,9 +2819,9 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
       const lbl1 = document.getElementById('nav-label-step-1');
       const lbl2 = document.getElementById('nav-label-step-2');
       const lbl3 = document.getElementById('nav-label-step-3');
-      if (lbl1) lbl1.textContent = `1. soi rubric (${stats.rubricDone}/${stats.rubricTotal})`;
-      if (lbl2) lbl2.textContent = `2. bảng cờ (${stats.flagsDone}/${stats.flagsTotal})`;
-      if (lbl3) lbl3.textContent = `3. highlight & sửa (${stats.toneApplied}/${stats.toneTotal})`;
+      if (lbl1) lbl1.textContent = `1. Soi rubric (${stats.rubricDone}/${stats.rubricTotal})`;
+      if (lbl2) lbl2.textContent = `2. Bảng cờ (${stats.flagsDone}/${stats.flagsTotal})`;
+      if (lbl3) lbl3.textContent = `3. Highlight & sửa (${stats.toneApplied}/${stats.toneTotal})`;
 
       const wWords = document.getElementById('welcome-stat-words');
       const wEdited = document.getElementById('welcome-stat-edited');
@@ -3732,38 +3732,100 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
       `;
     }
 
-    function renderInfoTab() {
+    function openVideoOnUi() {
+      state.activeTab = 'video';
+      state.mobileMenuOpen = false;
+      const audio = document.getElementById('rice-audio-player');
+      if (audio && !audio.paused) {
+        audio.pause();
+      }
+      render();
+    }
+
+    function renderVideoTab() {
+      const autoplayEmbedUrl = `${PROJECT_LINKS.videoEmbedUrl}?autoplay=1&rel=0`;
+      return `
+        <div class="animate-pop">
+          <div class="rice-box overflow-hidden">
+            <div class="rice-box-header flex-wrap">
+              <span>🎬 Video Giới Thiệu Sản Phẩm ScholarVerify-AI</span>
+              <button
+                type="button"
+                onclick="state.activeTab = 'workspace'; state.currentStep = 0; render();"
+                class="rice-btn rice-btn-primary px-2.5 py-0.5 text-[10.5px] cursor-pointer"
+              >
+                ← Quay lại Công cụ
+              </button>
+            </div>
+
+            <div class="relative w-full aspect-video overflow-hidden bg-slate-900">
+              <iframe
+                src="${autoplayEmbedUrl}"
+                title="Video Giới Thiệu Sản Phẩm ScholarVerify-AI - Nhóm 27 USSH"
+                class="absolute inset-0 w-full h-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen
+              ></iframe>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFeedbackTab() {
       return `
         <div class="space-y-3 animate-pop">
-          <!-- 1. VIDEO GIỚI THIỆU SẢN PHẨM -->
           <div class="rice-box">
             <div class="rice-box-header flex-wrap">
-              <span>Video Giới Thiệu Sản Phẩm ScholarVerify-AI</span>
-              <a
-                href="${PROJECT_LINKS.videoUrl}"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="rice-btn px-2 py-0.5 text-[10px] inline-flex items-center gap-1 cursor-pointer"
-              >
-                <span>Mở YouTube</span>
-                <i data-lucide="external-link" class="w-3 h-3"></i>
-              </a>
+              <span>📝 Gửi Góp Ý &amp; Đánh Giá Trải Nghiệm (Google Form)</span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onclick="state.activeTab = 'workspace'; state.currentStep = 0; render();"
+                  class="rice-btn rice-btn-primary px-2.5 py-0.5 text-[10.5px] cursor-pointer"
+                >
+                  ← Quay lại Công cụ
+                </button>
+                <a
+                  href="${GOOGLE_FORM_URL}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="rice-btn px-2 py-0.5 text-[10px] inline-flex items-center gap-1 cursor-pointer"
+                  title="Mở biểu mẫu trong cửa sổ mới nếu trình duyệt chặn khung nhúng"
+                >
+                  <span>Mở tab mới</span>
+                  <i data-lucide="external-link" class="w-3 h-3"></i>
+                </a>
+              </div>
             </div>
-            <div class="p-3">
-              <div class="relative w-full aspect-video border border-[#7c99b8] overflow-hidden bg-slate-900">
+
+            <div class="p-3 sm:p-4 space-y-2.5 bg-[#f7fbff]">
+              <div class="p-2 bg-white border border-[#b2c8df] text-[11px] font-bold text-[#124375] flex flex-wrap items-center justify-between gap-1.5">
+                <span>💬 Điền trực tiếp phiếu khảo sát &amp; góp ý cải tiến ScholarVerify.ai ngay bên dưới:</span>
+                <span class="text-[#4e7399]">Nhóm 27 — USSH</span>
+              </div>
+
+              <div class="relative w-full border-2 border-[#7c99b8] bg-white overflow-hidden shadow-sm">
                 <iframe
-                  src="${PROJECT_LINKS.videoEmbedUrl}"
-                  title="Video Giới Thiệu Sản Phẩm ScholarVerify-AI - Nhóm 27 USSH"
-                  class="absolute inset-0 w-full h-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  referrerpolicy="strict-origin-when-cross-origin"
-                  allowfullscreen
-                ></iframe>
+                  src="${GOOGLE_FORM_EMBED_URL}"
+                  title="Phiếu Góp Ý ScholarVerify-AI - Nhóm 27 USSH"
+                  class="w-full h-[680px] sm:h-[760px] border-0 block"
+                  loading="lazy"
+                >
+                  Đang tải biểu mẫu Google Form...
+                </iframe>
               </div>
             </div>
           </div>
+        </div>
+      `;
+    }
 
-          <!-- 2. TỔNG QUAN DỰ ÁN & BỐI CẢNH THỰC TIỄN -->
+    function renderInfoTab() {
+      return `
+        <div class="space-y-3 animate-pop">
+          <!-- 1. TỔNG QUAN DỰ ÁN & BỐI CẢNH THỰC TIỄN -->
           <div class="rice-box">
             <div class="rice-box-header flex-wrap">
               <span>1. Tổng Quan Dự Án &amp; Bối Cảnh Ra Đời</span>
@@ -3818,7 +3880,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             </div>
           </div>
 
-          <!-- 3. TRIẾT LÝ HUMAN-IN-THE-LOOP & ĐỐI TƯỢNG PHỤC VỤ -->
+          <!-- 2. TRIẾT LÝ HUMAN-IN-THE-LOOP & ĐỐI TƯỢNG PHỤC VỤ -->
           <div class="rice-box">
             <div class="rice-box-header flex-wrap">
               <span>2. Triết Lý Human-in-the-Loop &amp; Đối Tượng Mục Tiêu</span>
@@ -3853,7 +3915,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             </div>
           </div>
 
-          <!-- 4. BẢN CHẤT CÔNG NGHỆ & KIẾN TRÚC VẬN HÀNH CỦA WEBSITE -->
+          <!-- 3. BẢN CHẤT CÔNG NGHỆ & KIẾN TRÚC VẬN HÀNH CỦA WEBSITE -->
           <div class="rice-box">
             <div class="rice-box-header flex-wrap">
               <span>3. Bản Chất Công Nghệ &amp; Kiến Trúc Vận Hành Website</span>
@@ -3896,7 +3958,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             </div>
           </div>
 
-          <!-- 5. QUY TRÌNH KHÉP KÍN 4 GIAI ĐOẠN -->
+          <!-- 4. QUY TRÌNH KHÉP KÍN 4 GIAI ĐOẠN -->
           <div class="rice-box">
             <div class="rice-box-header flex-wrap">
               <span>4. Quy Trình Sử Dụng Khép Kín 4 Bước (Bước 0 → Bước 3)</span>
@@ -3930,7 +3992,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             </div>
           </div>
 
-          <!-- 6. THỬ NGHIỆM THỰC CHỨNG, GIỚI HẠN & CẢI TIẾN -->
+          <!-- 5. THỬ NGHIỆM THỰC CHỨNG, GIỚI HẠN & CẢI TIẾN -->
           <div class="rice-box">
             <div class="rice-box-header flex-wrap">
               <span>5. Kết Quả Thử Nghiệm Thực Chứng, Giới Hạn &amp; Hướng Cải Tiến</span>
@@ -4000,10 +4062,10 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             </div>
           </div>
 
-          <!-- 7. TÀI LIỆU THAM KHẢO KHOA HỌC & ĐÓNG GÓP Ý KIẾN -->
+          <!-- 6. TÀI LIỆU THAM KHẢO KHOA HỌC -->
           <div class="rice-box">
             <div class="rice-box-header flex-wrap">
-              <span>6. Tài Liệu Tham Khảo Khoa Học &amp; Kênh Đóng Góp</span>
+              <span>6. Tài Liệu Tham Khảo Khoa Học</span>
               <span>Chuẩn trích dẫn APA 7</span>
             </div>
             <div class="p-3.5 space-y-2.5 text-xs text-[#354b63]">
@@ -4022,16 +4084,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 </li>
               </ol>
 
-              <div class="pt-1.5 border-t border-[#dce8f5] flex flex-wrap items-center justify-between gap-2">
-                <a
-                  href="${GOOGLE_FORM_URL}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="rice-btn rice-btn-primary px-4 py-2 text-xs inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                  <span>Gửi Ý Kiến Đóng Góp Qua Google Form</span>
-                </a>
+              <div class="pt-1.5 border-t border-[#dce8f5] flex items-center justify-end">
                 <span class="text-[11px] font-bold text-[#4e7399]">
                   Học phần: HK261 INF1150 10 • Nhóm 27 — USSH
                 </span>
@@ -4254,6 +4307,10 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
         rightBodyHtml = renderPromptsTab();
       } else if (state.activeTab === 'members') {
         rightBodyHtml = renderMembersTab();
+      } else if (state.activeTab === 'video') {
+        rightBodyHtml = renderVideoTab();
+      } else if (state.activeTab === 'feedback') {
+        rightBodyHtml = renderFeedbackTab();
       } else {
         rightBodyHtml = renderInfoTab();
       }
