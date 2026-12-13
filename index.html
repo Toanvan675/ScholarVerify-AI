@@ -511,13 +511,96 @@
       width: 3px;
       height: 20%;
       min-height: 3px;
-      border-radius: 1px 1px 0 0;
-      background: linear-gradient(180deg, #8cb3d9 0%, #3b6998 100%);
+      border-radius: 2px 2px 0 0;
+      background: linear-gradient(180deg, #FF90BC 0%, #9BB8CD 100%);
       transition: height 0.08s ease;
     }
 
     .rice-eq-playing .rice-eq-bar.fallback-anim {
       animation: eqWaveFallback 0.55s ease-in-out infinite alternate;
+    }
+
+    /* =====================================================================
+       STYLE TRÌNH PHÁT MP3 ĐỒNG BỘ Y HỆT WIDGET LỊCH (CALENDAR2.HTML)
+       ===================================================================== */
+    .rice-mp3-cal-box {
+      border: 1px dashed #b2c8df;
+      border-radius: 10px 10px 5px 5px;
+      background-color: #E8F2FF;
+      padding: 2px;
+      font-family: 'Balsamiq Sans', 'Nunito', sans-serif;
+      color: #5d5d5d;
+    }
+
+    .rice-mp3-cal-header {
+      background: linear-gradient(0deg, rgba(255, 253, 247, 1) 0%, rgba(254, 250, 224, 1) 100%);
+      border: 1px groove #dcdcdc;
+      border-radius: 10px 10px 5px 5px;
+      box-shadow: 0px 0px 5px 0px #FFD966 inset;
+      color: #9BB8CD;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 2px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
+    }
+
+    .rice-mp3-cal-lcd {
+      background: linear-gradient(0deg, rgba(255, 230, 230, 1) 0%, rgba(249, 245, 246, 1) 50%);
+      border: 1px groove lightgrey;
+      border-radius: 5px;
+      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
+      color: #5d5d5d;
+    }
+
+    .rice-mp3-cal-btn-sky {
+      background: linear-gradient(0deg, rgba(178, 200, 223, 1) 0%, rgba(239, 248, 255, 1) 37%);
+      border: 1px groove lightgrey;
+      border-radius: 5px;
+      color: #5d5d5d;
+      font-weight: 700;
+      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+
+    .rice-mp3-cal-btn-sky:hover {
+      filter: brightness(1.03);
+    }
+
+    .rice-mp3-cal-btn-sky:active {
+      transform: translateY(1px);
+    }
+
+    .rice-mp3-cal-btn-day {
+      background: linear-gradient(0deg, rgba(255, 255, 255, 1) 0%, rgba(206, 223, 242, 1) 100%);
+      border: 1px groove lightgrey;
+      border-radius: 5px;
+      color: #5d5d5d;
+      font-weight: 700;
+      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+
+    .rice-mp3-cal-btn-day:hover {
+      filter: brightness(1.03);
+    }
+
+    .rice-mp3-cal-btn-day:active {
+      transform: translateY(1px);
+    }
+
+    .rice-mp3-cal-vol {
+      background: linear-gradient(0deg, rgba(255, 255, 255, 1) 0%, rgba(206, 223, 242, 1) 100%);
+      border: 1px groove lightgrey;
+      border-radius: 5px;
+      text-shadow: -1px -1px 0 #ffffff, 1px -1px 0 #ffffff, -1px 1px 0 #ffffff, 1px 1px 0 #ffffff;
+      color: #5d5d5d;
+    }
+
+    .rice-cal-range {
+      accent-color: #FF90BC;
     }
 
     /* =====================================================================
@@ -2774,22 +2857,22 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             </div>
           </div>
 
-          <!-- Trình phát nhạc MP3 Y2K (Hỗ trợ 20 bài hát) -->
-          <div class="rice-box ml-2.5">
-            <div class="rice-box-header">
+          <!-- Trình phát nhạc MP3 Y2K (Style đồng bộ y hệt widget lịch) -->
+          <div class="rice-mp3-cal-box ml-2.5">
+            <div class="rice-mp3-cal-header">
               <span>♪ mp3 player</span>
-              <span id="rice-mp3-index" class="font-mono text-[10px]">
+              <span id="rice-mp3-index" class="text-[11px] text-[#FF90BC]">
                 ${state.mp3Tracks.length > 0 ? `${state.mp3CurrentIndex + 1}/${state.mp3Tracks.length}` : '0/0'}
               </span>
             </div>
 
-            <div class="p-2 space-y-1.5 bg-[#f7fbff]">
-              <!-- Màn hình LCD hiển thị tên bài hát, sóng EQ và thanh tua -->
-              <div class="p-1.5 bg-white border border-[#9cb5cf] space-y-1">
+            <div class="pt-[2px] space-y-[2px]">
+              <!-- Ô LCD hồng phấn hiển thị tên bài hát, sóng EQ và thanh tua -->
+              <div class="rice-mp3-cal-lcd p-1.5 space-y-1">
                 <div class="flex items-center justify-between gap-1.5">
                   <div
                     id="rice-mp3-title"
-                    class="text-[10.5px] font-mono font-extrabold text-[#124375] truncate flex-1"
+                    class="text-[11.5px] font-bold text-[#FF90BC] truncate flex-1"
                     title="${escapeHtml(track.title)}"
                   >
                     ${state.mp3IsPlaying ? '▶' : '♪'} ${escapeHtml(track.title)}
@@ -2809,7 +2892,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                   </div>
                 </div>
 
-                <div class="flex items-center gap-1 text-[9.5px] font-mono font-bold text-[#4e7399]">
+                <div class="flex items-center gap-1 text-[10px] font-bold text-[#5d5d5d]">
                   <span id="rice-mp3-cur">${state.mp3CurrentTime}</span>
                   <input
                     id="rice-mp3-seek"
@@ -2818,34 +2901,34 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                     max="100"
                     value="${Math.round(state.mp3Progress)}"
                     oninput="seekMp3Playback(this.value)"
-                    class="w-full h-1 accent-[#547da6] cursor-pointer"
+                    class="rice-cal-range w-full h-1 cursor-pointer"
                     aria-label="Tiến độ bài hát"
                   />
                   <span id="rice-mp3-dur">${state.mp3Duration}</span>
                 </div>
               </div>
 
-              <!-- 2 nút điều khiển gốc gọn gàng: Phát/Dừng & Skip -->
-              <div class="grid grid-cols-2 gap-1.5">
+              <!-- 2 nút điều khiển gốc gọn gàng phối gradient xanh & trắng xanh giống ô thứ trong lịch -->
+              <div class="grid grid-cols-2 gap-[2px]">
                 <button
                   id="rice-mp3-play-btn"
                   type="button"
                   onclick="toggleMp3PlayPause()"
-                  class="rice-btn rice-btn-primary py-1 px-2 text-[10.5px] cursor-pointer"
+                  class="rice-mp3-cal-btn-sky py-1 px-2 text-[11.5px] cursor-pointer"
                 >
                   ${state.mp3IsPlaying ? '❚❚ Dừng' : '▶ Phát'}
                 </button>
                 <button
                   type="button"
                   onclick="skipToNextMp3Track(false)"
-                  class="rice-btn py-1 px-2 text-[10.5px] cursor-pointer"
+                  class="rice-mp3-cal-btn-day py-1 px-2 text-[11.5px] cursor-pointer"
                 >
                   ⏭ Skip
                 </button>
               </div>
 
-              <!-- Thanh điều chỉnh âm lượng -->
-              <div class="flex items-center gap-1.5 px-1.5 py-1 bg-white border border-[#9cb5cf]">
+              <!-- Thanh điều chỉnh âm lượng đồng bộ style ô ngày trong tuần -->
+              <div class="rice-mp3-cal-vol flex items-center gap-1.5 px-1.5 py-1">
                 <button
                   id="rice-mp3-mute-btn"
                   type="button"
@@ -2862,10 +2945,10 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                   max="100"
                   value="${state.mp3IsMuted ? 0 : state.mp3Volume}"
                   oninput="setMp3Volume(this.value)"
-                  class="w-full h-1.5 accent-[#547da6] cursor-pointer"
+                  class="rice-cal-range w-full h-1.5 cursor-pointer"
                   aria-label="Âm lượng MP3"
                 />
-                <span id="rice-mp3-vol-label" class="font-mono text-[9.5px] font-bold text-[#124375] w-7 text-right shrink-0">
+                <span id="rice-mp3-vol-label" class="text-[10.5px] font-bold text-[#5d5d5d] w-7 text-right shrink-0">
                   ${state.mp3IsMuted ? 0 : state.mp3Volume}%
                 </span>
               </div>
