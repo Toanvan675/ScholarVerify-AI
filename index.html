@@ -912,13 +912,13 @@
       videoEmbedUrl: 'https://www.youtube.com/embed/BMaI1r2Kqjg'
     };
 
-    const MP3_PLAYLIST = [
-      { title: 'track 01.mp3', src: 'mp3/1.mp3' },
-      { title: 'track 02.mp3', src: 'mp3/2.mp3' },
-      { title: 'track 03.mp3', src: 'mp3/3.mp3' },
-      { title: 'lofi study.mp3', src: 'mp3/lofi.mp3' },
-      { title: 'sky theme.mp3', src: 'mp3/bgm.mp3' }
-    ];
+    const MP3_PLAYLIST = Array.from({ length: 20 }, (_, i) => {
+      const num = i + 1;
+      return {
+        title: `track ${String(num).padStart(2, '0')}.mp3`,
+        src: `mp3/${num}.mp3`
+      };
+    });
 
     const ACADEMIC_TONE_DICTIONARY = [
       { phrase: 'làm mưa làm gió', replacement: 'tạo ra tác động sâu rộng và thu hút sự quan tâm lớn', category: 'Khẩu ngữ / Báo chí', explanation: 'Thay thế thành ngữ báo chí/khẩu ngữ bằng diễn đạt khách quan, trung tính.' },
@@ -1327,9 +1327,30 @@
       }
     }
 
+    function skipToPrevMp3Track() {
+      if (state.mp3Tracks.length === 0) return;
+      const audio = document.getElementById('rice-audio-player');
+      if (audio && audio.currentTime > 3) {
+        audio.currentTime = 0;
+        return;
+      }
+      const prevIndex = (state.mp3CurrentIndex - 1 + state.mp3Tracks.length) % state.mp3Tracks.length;
+      if (state.mp3IsPlaying) {
+        playMp3TrackAtIndex(prevIndex);
+      } else {
+        state.mp3CurrentIndex = prevIndex;
+        state.mp3Progress = 0;
+        state.mp3CurrentTime = '00:00';
+        state.mp3Duration = '00:00';
+        if (audio) audio.src = getCurrentMp3Track().src;
+        updateMp3PlayerUI();
+      }
+    }
+
     function skipToNextMp3Track(isAutoNext = false) {
       if (state.mp3Tracks.length === 0) return;
       const nextIndex = (state.mp3CurrentIndex + 1) % state.mp3Tracks.length;
+
       if (state.mp3IsPlaying || isAutoNext) {
         playMp3TrackAtIndex(nextIndex);
       } else {
@@ -1395,7 +1416,8 @@
         eqEl.classList.toggle('rice-eq-playing', state.mp3IsPlaying);
       }
       if (playBtnEl) {
-        playBtnEl.textContent = state.mp3IsPlaying ? '❚❚ Pause' : '▶ Play';
+        playBtnEl.textContent = state.mp3IsPlaying ? '❚❚ Dừng' : '▶ Phát';
+        playBtnEl.title = state.mp3IsPlaying ? 'Tạm dừng' : 'Phát nhạc';
       }
       const effectiveVol = state.mp3IsMuted ? 0 : state.mp3Volume;
       if (muteBtnEl) {
@@ -1432,16 +1454,44 @@
         }
       } catch (e) {}
 
-      const available = [];
-      await Promise.all(
+      try {
+        const dirRes = await fetch('mp3/', { cache: 'no-store' });
+        if (dirRes.ok) {
+          const contentType = dirRes.headers.get('content-type') || '';
+          if (contentType.includes('text/html')) {
+            const htmlText = await dirRes.text();
+            const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+            const links = Array.from(doc.querySelectorAll('a[href]'))
+              .map((a) => decodeURIComponent(a.getAttribute('href') || ''))
+              .filter((href) => /\.mp3$/i.test(href));
+            if (links.length > 0) {
+              const uniqueNames = [...new Set(links.map((h) => h.split('/').pop()))]
+                .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+                .slice(0, 20);
+              state.mp3Tracks = uniqueNames.map((name) => ({
+                title: name,
+                src: `mp3/${name}`
+              }));
+              state.mp3CurrentIndex = 0;
+              updateMp3PlayerUI();
+              return;
+            }
+          }
+        }
+      } catch (e) {}
+
+      const probeResults = await Promise.all(
         MP3_PLAYLIST.map(async (item) => {
           try {
             const headRes = await fetch(item.src, { method: 'HEAD' });
-            if (headRes.ok) available.push(item);
-          } catch (e) {}
+            return headRes.ok ? item : null;
+          } catch (e) {
+            return null;
+          }
         })
       );
 
+      const available = probeResults.filter(Boolean);
       if (available.length > 0) {
         state.mp3Tracks = available;
         state.mp3CurrentIndex = 0;
@@ -1789,7 +1839,7 @@
       const localBase = runLocalHeuristicAnalysis(topic, rubric, draft);
       if (mode === 'local') {
         state.workerConnected = false;
-        state.usedEngineLabel = 'Bộ lọc Học thuật Sâu (Local)';
+        state.usedEngineLabel = 'Quét cấp tốc (Java Script)';
         return { result: localBase, workerSucceeded: false, errorReason: '' };
       }
 
@@ -1935,7 +1985,7 @@ ${chunks[i]}`;
       state.workerConnected = workerSucceeded;
       state.usedEngineLabel = workerSucceeded
         ? `Cloudflare Worker AI + Từ điển (${chunks.length} đoạn)`
-        : 'Bộ lọc Học thuật Sâu (Dự phòng)';
+        : 'Quét cấp tốc (Java Script) (Dự phòng)';
 
       return {
         result: {
@@ -1993,10 +2043,10 @@ ${chunks[i]}`;
         } else if (state.engineMode === 'hybrid' && !workerSucceeded) {
           showToast(
             'info',
-            `Worker AI tạm gián đoạn (${errorReason || 'mạng/CORS'}), đã dùng Bộ lọc Học thuật Sâu!`
+            `Worker AI tạm gián đoạn (${errorReason || 'mạng/CORS'}), đã dùng Quét cấp tốc (Java Script)!`
           );
         } else {
-          showToast('success', 'Đã quét xong toàn văn bằng Bộ lọc Học thuật Sâu!');
+          showToast('success', 'Đã quét xong toàn văn bằng Quét cấp tốc (Java Script)!');
         }
 
         render();
@@ -2346,6 +2396,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
     function renderLeftNavigationSidebar() {
       const stats = getProgressStats();
       const hasResult = !!state.analysisResult;
+      const track = getCurrentMp3Track();
 
       return `
         <aside id="rice-sidebar-aside" class="${state.mobileMenuOpen ? 'block animate-pop' : 'hidden'} fixed top-[54px] left-2 right-2 z-40 max-h-[calc(100vh-66px)] overflow-y-auto rounded shadow-2xl border-2 border-[#7c9fc4] lg:static lg:inset-auto lg:z-auto lg:block lg:w-[225px] lg:max-h-none lg:overflow-visible lg:rounded-none lg:shadow-none lg:border-0 lg:border-r lg:border-[#9cb5cf] shrink-0 rice-sidebar-pinstripe py-2.5 px-2.5 lg:pl-2 lg:pr-3 select-none space-y-2.5">
@@ -2429,81 +2480,94 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 href="${GOOGLE_FORM_URL}"
                 target="_blank"
                 rel="noopener noreferrer"
-                onclick="toggleMobileMenu(false);"
+                onclick="state.mobileMenuOpen = false; toggleMobileMenu(false);"
                 class="rice-nav-item cursor-pointer"
               >
-                <span>gửi góp ý (form)</span>
+                <span>gửi góp ý (google form)</span>
+              </a>
+              <a
+                href="${PROJECT_LINKS.videoUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                onclick="state.mobileMenuOpen = false; toggleMobileMenu(false);"
+                class="rice-nav-item cursor-pointer"
+              >
+                <span>xem video giới thiệu</span>
               </a>
             </div>
           </div>
 
-          <!-- Trình phát nhạc MP3 cố định từ thư mục mp3/ + Cột sóng rung theo nhạc -->
-          <div class="rice-box text-[11px]">
-            <div class="rice-box-header justify-between">
-              <span>♪ mp3 player ♪</span>
-              <span id="rice-mp3-index" class="font-mono text-[9.5px] text-[#3b6998]">
+          <!-- Trình phát nhạc MP3 Y2K (Hỗ trợ 20 bài hát) -->
+          <div class="rice-box">
+            <div class="rice-box-header">
+              <span>♪ mp3 player</span>
+              <span id="rice-mp3-index" class="font-mono text-[10px]">
                 ${state.mp3Tracks.length > 0 ? `${state.mp3CurrentIndex + 1}/${state.mp3Tracks.length}` : '0/0'}
               </span>
             </div>
+
             <div class="p-2 space-y-1.5 bg-[#f7fbff]">
-              <div class="px-1.5 py-1 bg-white border border-[#9cb5cf] flex items-center justify-between gap-1.5">
-                <div id="rice-mp3-title" class="text-[10.5px] font-mono font-bold text-[#124375] truncate flex-1" title="${escapeHtml(getCurrentMp3Track().title)}">
-                  ${state.mp3IsPlaying ? '▶' : '♪'} ${escapeHtml(getCurrentMp3Track().title)}
+              <!-- Màn hình LCD hiển thị tên bài hát, sóng EQ và thanh tua -->
+              <div class="p-1.5 bg-white border border-[#9cb5cf] space-y-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <div
+                    id="rice-mp3-title"
+                    class="text-[10.5px] font-mono font-extrabold text-[#124375] truncate flex-1"
+                    title="${escapeHtml(track.title)}"
+                  >
+                    ${state.mp3IsPlaying ? '▶' : '♪'} ${escapeHtml(track.title)}
+                  </div>
+                  <div
+                    id="rice-mp3-eq"
+                    class="flex items-end gap-[2px] h-3 shrink-0 ${state.mp3IsPlaying ? 'rice-eq-playing' : ''}"
+                    aria-hidden="true"
+                  >
+                    <span class="rice-eq-bar"></span>
+                    <span class="rice-eq-bar"></span>
+                    <span class="rice-eq-bar"></span>
+                    <span class="rice-eq-bar"></span>
+                    <span class="rice-eq-bar"></span>
+                    <span class="rice-eq-bar"></span>
+                    <span class="rice-eq-bar"></span>
+                  </div>
                 </div>
 
-                <div
-                  id="rice-mp3-eq"
-                  class="flex items-end gap-[2px] h-4 shrink-0 px-0.5 ${state.mp3IsPlaying ? 'rice-eq-playing' : ''}"
-                  aria-label="Audio visualizer"
-                >
-                  <span class="rice-eq-bar"></span>
-                  <span class="rice-eq-bar"></span>
-                  <span class="rice-eq-bar"></span>
-                  <span class="rice-eq-bar"></span>
-                  <span class="rice-eq-bar"></span>
-                  <span class="rice-eq-bar"></span>
-                  <span class="rice-eq-bar"></span>
-                  <span class="rice-eq-bar"></span>
-                  <span class="rice-eq-bar"></span>
-                  <span class="rice-eq-bar"></span>
-                </div>
-              </div>
-
-              <div class="space-y-0.5">
-                <input
-                  id="rice-mp3-seek"
-                  type="range"
-                  min="0"
-                  max="100"
-                  value="${Math.round(state.mp3Progress)}"
-                  oninput="seekMp3Playback(this.value)"
-                  class="w-full h-1.5 accent-[#547da6] cursor-pointer"
-                />
-                <div class="flex justify-between font-mono text-[9.5px] font-bold text-[#4e7399]">
+                <div class="flex items-center gap-1 text-[9.5px] font-mono font-bold text-[#4e7399]">
                   <span id="rice-mp3-cur">${state.mp3CurrentTime}</span>
+                  <input
+                    id="rice-mp3-seek"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="${Math.round(state.mp3Progress)}"
+                    oninput="seekMp3Playback(this.value)"
+                    class="w-full h-1 accent-[#547da6] cursor-pointer"
+                    aria-label="Tiến độ bài hát"
+                  />
                   <span id="rice-mp3-dur">${state.mp3Duration}</span>
                 </div>
               </div>
 
+              <!-- 2 nút điều khiển gốc gọn gàng: Phát/Dừng & Skip -->
               <div class="grid grid-cols-2 gap-1.5">
                 <button
                   id="rice-mp3-play-btn"
                   type="button"
                   onclick="toggleMp3PlayPause()"
-                  class="rice-btn rice-btn-primary py-1 text-[10.5px] cursor-pointer"
+                  class="rice-btn rice-btn-primary py-1 px-2 text-[10.5px] cursor-pointer"
                 >
-                  ${state.mp3IsPlaying ? '❚❚ Pause' : '▶ Play'}
+                  ${state.mp3IsPlaying ? '❚❚ Dừng' : '▶ Phát'}
                 </button>
                 <button
                   type="button"
                   onclick="skipToNextMp3Track(false)"
-                  class="rice-btn py-1 text-[10.5px] cursor-pointer"
-                  title="Chuyển sang bài tiếp theo trong thư mục mp3/"
+                  class="rice-btn py-1 px-2 text-[10.5px] cursor-pointer"
                 >
                   ⏭ Skip
                 </button>
               </div>
 
+              <!-- Thanh điều chỉnh âm lượng -->
               <div class="flex items-center gap-1.5 px-1.5 py-1 bg-white border border-[#9cb5cf]">
                 <button
                   id="rice-mp3-mute-btn"
@@ -2782,7 +2846,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                     class="rice-input w-full px-2 py-2 text-xs font-extrabold text-[#124375] cursor-pointer"
                   >
                     <option value="hybrid" ${state.engineMode === 'hybrid' ? 'selected' : ''}>WorkerAI + Từ điển (Khuyên dùng)</option>
-                    <option value="local" ${state.engineMode === 'local' ? 'selected' : ''}>Bộ lọc Học thuật Sâu (Nhanh)</option>
+                    <option value="local" ${state.engineMode === 'local' ? 'selected' : ''}>Quét cấp tốc (Java Script)</option>
                   </select>
 
                   <button
