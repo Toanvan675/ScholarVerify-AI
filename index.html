@@ -668,6 +668,192 @@
     }
 
     /* =====================================================================
+       From Uiverse.io by AatreyuShau - https://uiverse.io/AatreyuShau/brown-baboon-8
+       MIT License, Copyright (c) AatreyuShau (Rusty)
+       Scoped for ScholarVerify.ai Audit ("Dò Lỗi Toàn Văn") Button
+       ===================================================================== */
+    .uiverse-notebook-btn {
+      position: relative;
+      text-align: center;
+      transition: 0.3s ease-in-out;
+      cursor: pointer;
+      background-color: #fffef7;
+      color: #124375;
+      filter: url(#handDrawnNoise);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      font-family: "Courier New", monospace;
+      font-size: 1.05rem;
+      font-weight: bold;
+      padding: 0.72em 1.2em;
+      border-width: 0px;
+      border-radius: 2rem;
+      box-shadow: #33333366 4px 4px 0 1px;
+      animation: uiverseNotebookIdle 1s infinite ease-in-out;
+    }
+
+    .uiverse-notebook-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .uiverse-notebook-btn-highlight {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      fill: rgba(255, 225, 0, 0.5);
+      stroke: rgba(255, 225, 0, 0.5);
+      stroke-width: 10;
+      stroke-linecap: round;
+      pointer-events: none;
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      transition: stroke-dashoffset 0.5s ease-in-out;
+    }
+
+    @keyframes uiverseNotebookIdle {
+      0% {
+        filter: url(#handDrawnNoise);
+      }
+      50% {
+        rotate: 2.5deg;
+        filter: url(#handDrawnNoise2);
+      }
+      100% {
+        filter: url(#handDrawnNoise);
+      }
+    }
+
+    .uiverse-notebook-btn-cosm {
+      fill: #33333366;
+      transition: 0.3s ease-out;
+      scale: 0.42;
+      position: absolute;
+      left: 0;
+      top: 0;
+      translate: calc(-50% + 14px) 0.75rem;
+      pointer-events: none;
+    }
+
+    .uiverse-notebook-btn:hover:not(:disabled) {
+      font-weight: bold;
+      border-width: 0px;
+      border-radius: 2rem;
+      rotate: -2.5deg;
+      animation: uiverseNotebookHover 2.5s infinite ease-in-out;
+    }
+
+    .uiverse-notebook-btn:hover:not(:disabled) .uiverse-notebook-btn-highlight {
+      stroke-dashoffset: 0;
+    }
+
+    .uiverse-notebook-btn:active:not(:disabled) .uiverse-notebook-btn-highlight {
+      stroke-dashoffset: 1000;
+      animation:
+        uiverseNotebookHighlight 5s infinite,
+        uiverseNotebookCol 0.5s forwards;
+      stroke: #bc4e2666;
+    }
+
+    @keyframes uiverseNotebookCol {
+      0% {
+        stroke: rgba(255, 225, 0, 0.5);
+      }
+      100% {
+        stroke: #1c98eb66;
+      }
+    }
+
+    @keyframes uiverseNotebookHighlight {
+      0% {
+        stroke-dashoffset: 0;
+      }
+      25% {
+        stroke-dashoffset: 1000;
+      }
+      50% {
+        stroke-dashoffset: 1000;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes uiverseNotebookHover {
+      0% {
+        rotate: 0deg;
+        filter: url(#handDrawnNoise);
+        translate: 0 0px;
+      }
+      25% {
+        rotate: -1deg;
+        filter: url(#handDrawnNoise2);
+        translate: 0 -2px;
+      }
+      50% {
+        rotate: 0deg;
+        filter: url(#handDrawnNoise);
+        translate: 0 2px;
+      }
+      75% {
+        rotate: -1deg;
+        filter: url(#handDrawnNoise2);
+        translate: 0 -2px;
+      }
+      100% {
+        rotate: 0deg;
+        filter: url(#handDrawnNoise);
+        translate: 0 0px;
+      }
+    }
+
+    .uiverse-notebook-btn:hover:not(:disabled) .uiverse-notebook-btn-cosm {
+      rotate: -15deg;
+      translate: calc(-50% + 12px) 1rem;
+    }
+
+    .uiverse-notebook-btn:active:not(:disabled) .uiverse-notebook-btn-cosm {
+      fill: #333333f1;
+      rotate: -135deg;
+      translate: calc(-50% + 36px) 0.85rem;
+      animation: none;
+    }
+
+    .uiverse-notebook-btn:active:not(:disabled) {
+      font-weight: bold;
+      border-width: 0px;
+      border-radius: 2rem;
+      box-shadow: inset #333333f1 4px 4px 0 1px;
+      rotate: -2.5deg;
+      animation: uiverseNotebookActive 1s infinite ease-in-out;
+    }
+
+    @keyframes uiverseNotebookActive {
+      0% {
+        filter: url(#handDrawnNoiset);
+        translate: 0 -1px;
+      }
+      25% {
+        rotate: -3deg;
+      }
+      50% {
+        filter: url(#handDrawnNoiset2);
+        translate: 0 1px;
+      }
+      66% {
+        rotate: 1.5deg;
+      }
+      100% {
+        filter: url(#handDrawnNoiset);
+        translate: 0 -1px;
+      }
+    }
+
+    /* =====================================================================
        INTRO MÂY TRẮNG & TRỜI XANH Y2K (CHỮ XUẤT HIỆN DẦN TỪ CÁC LÀN MÂY)
        ===================================================================== */
     .y2k-intro-overlay {
@@ -920,6 +1106,74 @@
 
   <!-- Thông báo Toast -->
   <div id="toast-container" class="fixed top-3 right-3 z-50 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- From Uiverse.io by AatreyuShau - https://uiverse.io/AatreyuShau/brown-baboon-8 -->
+  <!-- MIT License, Copyright (c) AatreyuShau (Rusty) -->
+  <svg height="0" width="0" class="sr-only" aria-hidden="true">
+    <filter id="handDrawnNoise">
+      <feTurbulence
+        result="noise"
+        numOctaves="8"
+        baseFrequency="0.1"
+        type="fractalNoise"
+      ></feTurbulence>
+      <feDisplacementMap
+        yChannelSelector="G"
+        xChannelSelector="R"
+        scale="3"
+        in2="noise"
+        in="SourceGraphic"
+      ></feDisplacementMap>
+    </filter>
+    <filter id="handDrawnNoise2">
+      <feTurbulence
+        result="noise"
+        numOctaves="8"
+        baseFrequency="0.1"
+        seed="1010"
+        type="fractalNoise"
+      ></feTurbulence>
+      <feDisplacementMap
+        yChannelSelector="G"
+        xChannelSelector="R"
+        scale="3"
+        in2="noise"
+        in="SourceGraphic"
+      ></feDisplacementMap>
+    </filter>
+
+    <filter id="handDrawnNoiset">
+      <feTurbulence
+        result="noise"
+        numOctaves="8"
+        baseFrequency="0.1"
+        type="fractalNoise"
+      ></feTurbulence>
+      <feDisplacementMap
+        yChannelSelector="G"
+        xChannelSelector="R"
+        scale="6"
+        in2="noise"
+        in="SourceGraphic"
+      ></feDisplacementMap>
+    </filter>
+    <filter id="handDrawnNoiset2">
+      <feTurbulence
+        result="noise"
+        numOctaves="8"
+        baseFrequency="0.1"
+        seed="1010"
+        type="fractalNoise"
+      ></feTurbulence>
+      <feDisplacementMap
+        yChannelSelector="G"
+        xChannelSelector="R"
+        scale="6"
+        in2="noise"
+        in="SourceGraphic"
+      ></feDisplacementMap>
+    </filter>
+  </svg>
 
   <!-- Lớp nền mờ khi mở Menu trên điện thoại -->
   <div
@@ -3169,58 +3423,128 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
               ${state.isAnalyzing ? '<div class="sky-scan-beam"></div>' : ''}
               <div class="rice-box-header">
                 <span>2. Bản nháp bài viết của sinh viên</span>
-                <span id="step0-word-badge" class="font-mono text-[10.5px]">
+                <span id="step0-word-badge" class="text-[10px] font-bold text-[#4e7399]">
                   ${wordCount} từ • ${chunkCount} đoạn quét
                 </span>
               </div>
 
               <div class="p-3 flex-1 flex flex-col gap-2.5">
-                <textarea
-                  oninput="
-                    state.editedDraft = this.value;
-                    const wb = document.getElementById('step0-word-badge');
-                    if (wb) wb.textContent = countWords(this.value) + ' từ • ' + splitDraftIntoChunks(this.value, 4500).length + ' đoạn quét';
-                    const ww = document.getElementById('welcome-stat-words');
-                    if (ww) ww.textContent = countWords(this.value) + ' từ';
-                  "
-                  placeholder="Dán toàn bộ bản nháp bài luận của bạn vào đây (hỗ trợ bài dài nhiều trang)..."
-                  class="rice-input w-full flex-1 min-h-[260px] p-2.5 text-xs font-semibold leading-relaxed"
-                >${escapeHtml(state.editedDraft)}</textarea>
+                <div class="flex-1 flex flex-col">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <label class="block text-[11px] font-extrabold text-[#124375]">
+                      Nội dung bản nháp (không giới hạn độ dài):
+                    </label>
+                    <div class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onclick="
+                          state.topic = SAMPLE_DATA.topic;
+                          state.rubric = SAMPLE_DATA.rubric;
+                          state.editedDraft = SAMPLE_DATA.draft;
+                          showToast('info', 'Đã nạp lại bài mẫu có sẵn lỗi cài đặt!');
+                          render();
+                        "
+                        class="rice-btn px-2 py-0.5 text-[10px] cursor-pointer"
+                        title="Khôi phục dữ liệu mẫu"
+                      >
+                        Nạp bài mẫu
+                      </button>
+                      <button
+                        type="button"
+                        onclick="
+                          state.editedDraft = '';
+                          render();
+                        "
+                        class="rice-btn px-2 py-0.5 text-[10px] cursor-pointer"
+                        title="Xóa trắng ô nhập bản nháp"
+                      >
+                        Xóa trắng
+                      </button>
+                    </div>
+                  </div>
+
+                  <textarea
+                    oninput="
+                      state.editedDraft = this.value;
+                      const wc = countWords(this.value);
+                      const cc = splitDraftIntoChunks(this.value, 4500).length;
+                      const b0 = document.getElementById('step0-word-badge');
+                      if (b0) b0.textContent = wc + ' từ • ' + cc + ' đoạn quét';
+                      const ww = document.getElementById('welcome-stat-words');
+                      if (ww) ww.textContent = wc + ' từ';
+                    "
+                    placeholder="Dán toàn bộ nội dung tiểu luận, báo cáo hoặc đoạn văn cần phản biện & kiểm chứng vào đây..."
+                    class="rice-input w-full flex-1 min-h-[215px] p-2.5 text-xs font-semibold leading-relaxed"
+                  >${escapeHtml(state.editedDraft)}</textarea>
+                </div>
 
                 ${
                   state.isAnalyzing
-                    ? `
-                    <div class="p-2 bg-[#eef6fd] border border-[#9cb5cf] space-y-1">
-                      <div class="flex items-center justify-between text-[11px] font-extrabold text-[#124375]">
-                        <span id="scan-stage-text">${escapeHtml(state.magicStageText)}</span>
-                        <span>${state.magicProgress}%</span>
-                      </div>
-                      <div class="w-full h-2 bg-white border border-[#9cb5cf] overflow-hidden">
-                        <div id="scan-progress-bar" class="h-full bg-[#547da6] transition-all duration-300" style="width: ${state.magicProgress}%"></div>
-                      </div>
-                    </div>
-                  `
+                    ? `<div class="p-2 bg-[#eef6fd] border border-[#8faec9] space-y-1">
+                        <div class="flex items-center justify-between text-[10.5px] font-extrabold text-[#124375]">
+                          <span id="scan-stage-text">${escapeHtml(state.magicStageText)}</span>
+                          <span>${state.magicProgress}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-white border border-[#b2c8df] overflow-hidden rounded-full">
+                          <div id="scan-progress-bar" class="h-full bg-[#547da6] transition-all duration-300" style="width: ${state.magicProgress}%"></div>
+                        </div>
+                      </div>`
                     : ''
                 }
 
-                <!-- Hàng điều khiển 2 cột bằng nhau -->
-                <div class="grid grid-cols-2 gap-2 pt-0.5">
+                <!-- Hàng điều khiển chế độ WorkerAI & Nút Dò Lỗi Notebook Button [Rustic] -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
                   <select
                     onchange="state.engineMode = this.value; render();"
                     aria-label="Chọn chế độ Worker AI"
-                    class="rice-input w-full px-2 py-2 text-xs font-extrabold text-[#124375] cursor-pointer"
+                    class="rice-input w-full sm:flex-1 px-2 py-2 text-xs font-extrabold text-[#124375] cursor-pointer"
                   >
                     <option value="hybrid" ${state.engineMode === 'hybrid' ? 'selected' : ''}>WorkerAI + Từ điển (Khuyên dùng)</option>
                     <option value="local" ${state.engineMode === 'local' ? 'selected' : ''}>Quét cấp tốc (Java Script)</option>
                   </select>
 
+                  <!-- From Uiverse.io by AatreyuShau - https://uiverse.io/AatreyuShau/brown-baboon-8 -->
+                  <!-- MIT License, Copyright (c) AatreyuShau (Rusty) -->
                   <button
                     type="button"
                     ${state.isAnalyzing ? 'disabled' : ''}
                     onclick="handleRunFullAudit()"
-                    class="rice-btn rice-btn-primary w-full py-2 px-2.5 text-xs cursor-pointer"
+                    class="uiverse-notebook-btn w-full sm:w-auto shrink-0"
                   >
-                    ${state.isAnalyzing ? '⏳ Đang quét toàn văn...' : '🔍 Dò Lỗi Toàn Văn'}
+                    <svg
+                      class="uiverse-notebook-btn-cosm"
+                      xmlns:xlink="http://www.w3.org/1999/xlink"
+                      fill="#000000"
+                      width="128"
+                      height="128"
+                      viewBox="0 0 256 256"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M243.07324,157.43945c-1.2334-1.47949-23.18847-27.34619-60.46972-41.05859-1.67579-17.97412-8.25293-34.36328-18.93653-46.87158C149.41309,52.8208,128.78027,44,104,44,54.51074,44,22.10059,88.57715,20.74512,90.4751a3.99987,3.99987,0,0,0,6.50781,4.65234C27.5625,94.6958,58.68359,52,104,52c22.36816,0,40.89648,7.85107,53.584,22.70508,8.915,10.437,14.65625,23.9541,16.65528,38.894A133.54185,133.54185,0,0,0,136,108c-25.10742,0-46.09473,6.48486-60.69434,18.75391-12.65234,10.63379-19.91015,25.39355-19.91015,40.49463a43.61545,43.61545,0,0,0,12.69336,31.21923C76.98438,207.3208,89.40234,212,104,212c23.98047,0,44.37305-9.4668,58.97461-27.37744,12.74512-15.6333,20.05566-37.145,20.05566-59.01953,0-.1128-.001-.22559-.001-.33838,33.62988,13.48486,53.62207,36.96631,53.89746,37.2959a4.00015,4.00015,0,0,0,6.14648-5.1211ZM104,204c-27.89746,0-40.60449-19.05078-40.60449-36.75146C63.39551,142.56592,86.11621,116,136,116a124.37834,124.37834,0,0,1,38.97266,6.32617q.05712,1.63038.05761,3.27686C175.03027,177.07129,139.29785,204,104,204Z"
+                      ></path>
+                    </svg>
+                    <svg
+                      class="uiverse-notebook-btn-highlight"
+                      viewBox="0 0 144.75738 77.18431"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <g transform="translate(-171.52826,-126.11624)">
+                        <g
+                          fill="none"
+                          stroke-width="17"
+                          stroke-linecap="round"
+                          stroke-miterlimit="10"
+                        >
+                          <path
+                            d="M180.02826,169.45123c0,0 12.65228,-25.55115 24.2441,-25.66863c6.39271,-0.06479 -5.89143,46.12943 4.90937,50.63857c10.22345,4.2681 24.14292,-52.38336 37.86455,-59.80493c3.31715,-1.79413 -5.35094,45.88889 -0.78872,58.34589c5.19371,14.18125 33.36934,-58.38221 36.43049,-56.91633c4.67078,2.23667 -0.06338,44.42744 5.22574,47.53647c6.04041,3.55065 19.87185,-20.77286 19.87185,-20.77286"
+                          ></path>
+                        </g>
+                      </g>
+                    </svg>
+                    <span>${state.isAnalyzing ? 'Đang quét...' : 'Dò Lỗi Toàn Văn'}</span>
                   </button>
                 </div>
               </div>
