@@ -3275,6 +3275,14 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
               >
                 <span>Video</span>
               </button>
+              <button
+                id="nav-btn-report"
+                type="button"
+                onclick="state.activeTab = 'report'; state.mobileMenuOpen = false; render();"
+                class="rice-nav-item cursor-pointer ${state.activeTab === 'report' ? 'active' : ''}"
+              >
+                <span>Báo cáo</span>
+              </button>
             </div>
           </div>
 
@@ -3393,7 +3401,8 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
         { id: 'nav-btn-prompts', active: state.activeTab === 'prompts', enabled: true },
         { id: 'nav-btn-info', active: state.activeTab === 'info', enabled: true },
         { id: 'nav-btn-members', active: state.activeTab === 'members', enabled: true },
-        { id: 'nav-btn-video', active: state.activeTab === 'video', enabled: true }
+        { id: 'nav-btn-video', active: state.activeTab === 'video', enabled: true },
+        { id: 'nav-btn-report', active: state.activeTab === 'report', enabled: true }
       ];
 
       stepBtns.forEach((cfg) => {
@@ -3674,14 +3683,6 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                       <option value="hybrid" ${state.engineMode === 'hybrid' ? 'selected' : ''}>WorkerAI + Từ điển (Khuyên dùng)</option>
                       <option value="local" ${state.engineMode === 'local' ? 'selected' : ''}>Quét cấp tốc (Java Script)</option>
                     </select>
-                    <button
-                      type="button"
-                      onclick="state.showAdvancedConfig = !state.showAdvancedConfig; render();"
-                      class="text-left text-[10.5px] font-extrabold text-[#3b6998] hover:underline cursor-pointer flex items-center gap-1"
-                    >
-                      <span>⚙ Cấu hình Worker AI</span>
-                      <span>${state.showAdvancedConfig ? '▲' : '▼'}</span>
-                    </button>
                   </div>
 
                   <!-- From Uiverse.io by AatreyuShau - https://uiverse.io/AatreyuShau/brown-baboon-8 -->
@@ -3731,63 +3732,6 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
               </div>
             </div>
           </div>
-
-          <!-- Bảng cấu hình mở rộng: Cloudflare Worker AI -->
-          ${
-            state.showAdvancedConfig
-              ? `
-              <div class="rice-box animate-pop">
-                <div class="rice-box-header">
-                  <span>⚙ Bảng Điều Khiển Cloudflare Worker AI</span>
-                  <button
-                    type="button"
-                    onclick="state.showAdvancedConfig = false; render();"
-                    class="rice-btn px-2 py-0.5 text-[10px] cursor-pointer"
-                  >
-                    Thu gọn ▲
-                  </button>
-                </div>
-                <div class="p-3 text-xs">
-                  <div class="p-2.5 bg-white border border-[#b2c8df] space-y-2">
-                    <div class="flex items-center justify-between">
-                      <span class="font-extrabold text-[#124375]">Endpoint Cloudflare Worker AI</span>
-                      <span class="px-1.5 py-0.5 text-[10px] font-extrabold border ${
-                        state.workerStatus === 'online'
-                          ? 'bg-[#d1fae5] text-[#065f46] border-[#059669]'
-                          : 'bg-[#fef3c7] text-[#92400e] border-[#d97706]'
-                      }">
-                        ${state.workerStatus === 'online' ? `Hoạt động (${state.workerLatencyMs || '--'}ms)` : 'Sẵn sàng thử kết nối'}
-                      </span>
-                    </div>
-                    <input
-                      id="worker-url-input"
-                      type="url"
-                      value="${escapeHtml(state.workerUrl)}"
-                      placeholder="https://calm-heart-fe62.toanvan675.workers.dev"
-                      class="rice-input w-full px-2 py-1.5 text-[11px] font-mono"
-                    />
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onclick="saveCustomWorkerUrl(document.getElementById('worker-url-input').value)"
-                        class="rice-btn rice-btn-primary px-2.5 py-1 text-[10.5px] cursor-pointer"
-                      >
-                        Lưu &amp; Ping Worker AI
-                      </button>
-                      <button
-                        type="button"
-                        onclick="saveCustomWorkerUrl(DEFAULT_AI_WORKER_URL)"
-                        class="rice-btn px-2 py-1 text-[10.5px] cursor-pointer"
-                      >
-                        Khôi phục mặc định
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            `
-              : ''
-          }
 
           <!-- Khung "Important message!" kèm ảnh talk.webp trong thư mục images/ -->
           <div class="flex flex-col sm:flex-row items-center gap-3.5 pt-1">
@@ -4507,6 +4451,19 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
       `;
     }
 
+    function renderReportTab() {
+      return `
+        <div class="rice-box overflow-hidden">
+          <iframe
+            src="https://docs.google.com/forms/d/e/1FAIpQLScv-3_2z_sH4yuBSQTLdD0XY51qMHFSYnq19FAMNSIm87_uaQ/viewform?usp=dialog"
+            title="Báo cáo"
+            class="w-full h-[760px] border-0 block bg-white"
+            loading="lazy"
+          ></iframe>
+        </div>
+      `;
+    }
+
     function renderInfoTab() {
       return `
         <div class="space-y-3 animate-pop">
@@ -4993,6 +4950,8 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
         rightBodyHtml = renderMembersTab();
       } else if (state.activeTab === 'video') {
         rightBodyHtml = renderVideoTab();
+      } else if (state.activeTab === 'report') {
+        rightBodyHtml = renderReportTab();
       } else {
         rightBodyHtml = renderInfoTab();
       }
