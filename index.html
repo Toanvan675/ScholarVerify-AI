@@ -181,7 +181,7 @@
       flex-shrink: 0;
     }
 
-    /* 8. Texture nút menu bên trái (<button> / <a> trong <aside>) - sát nhau, sát lề trái & nhô bên phải khi hover */
+    /* 8. Texture nút menu bên trái (<button> / <a> trong <aside>) */
     .rice-nav-item {
       position: relative;
       display: flex;
@@ -261,7 +261,7 @@
       }
     }
 
-    /* 9. Texture nút bấm hành động chính (.rice-btn) - giữ mép trái & nhô nhẹ phía bên phải khi hover */
+    /* 9. Texture nút bấm hành động chính (.rice-btn) */
     .rice-btn {
       background-color: #eaf3fc;
       background-image: var(--tex-btn-surface);
@@ -395,7 +395,7 @@
       }
     }
 
-    /* Blinkies / Tem trang trí nhỏ dưới tiêu đề (.bullshit) */
+    /* Blinkies / Tem trang trí nhỏ dưới tiêu đề */
     .rice-blinkie {
       display: inline-flex;
       align-items: center;
@@ -881,7 +881,6 @@
       pointer-events: none;
     }
 
-    /* Làn mây rẽ sang 2 bên để lộ dần nội dung chữ ở giữa */
     @keyframes cloudPartLeft {
       0% {
         transform: translateX(0) scale(1.06);
@@ -920,7 +919,6 @@
       50% { opacity: 1; transform: scale(1.14); }
     }
 
-    /* Chữ xuất hiện dần từ làn sương mây trắng */
     @keyframes emergeFromClouds {
       0% {
         opacity: 0;
@@ -1107,6 +1105,9 @@
   <!-- Thông báo Toast -->
   <div id="toast-container" class="fixed top-3 right-3 z-50 max-w-xs w-full pointer-events-none"></div>
 
+  <!-- Hidden Iframe & Form phục vụ gửi dữ liệu nền an toàn tới Google Form -->
+  <iframe name="sv-gform-hidden-frame" id="sv-gform-hidden-frame" class="hidden" aria-hidden="true"></iframe>
+
   <!-- From Uiverse.io by AatreyuShau - https://uiverse.io/AatreyuShau/brown-baboon-8 -->
   <!-- MIT License, Copyright (c) AatreyuShau (Rusty) -->
   <svg height="0" width="0" class="sr-only" aria-hidden="true">
@@ -1261,9 +1262,8 @@
           >
             Xem intro
           </button>
+          <span class="rice-blinkie">worker AI active</span>
           <span class="rice-blinkie">full-text audit</span>
-          <span class="rice-blinkie">live highlight</span>
-          <span class="rice-blinkie">integrity log</span>
           <span class="rice-blinkie">human-in-the-loop</span>
         </div>
       </div>
@@ -1287,7 +1287,7 @@
 
   <script>
     // =========================================================================
-    // 0. ĐIỀU KHIỂN INTRO MÂY TRẮNG & TRỜI XANH Y2K
+    // 0. ĐIỀU KHIỂN INTRO MÂY TRẮNG & TRỜI XANH Y2K (CHỮ HIỆN DẦN TỪ LÀN MÂY)
     // =========================================================================
     function closeCloudIntro() {
       const introEl = document.getElementById('y2k-cloud-intro');
@@ -1315,11 +1315,27 @@
     }
 
     // =========================================================================
-    // 1. CẤU HÌNH CLOUDFLARE WORKER PROXY + DỮ LIỆU MẪU + TỪ ĐIỂN HỌC THUẬT SÂU
+    // 1. CẤU HÌNH CLOUDFLARE WORKER PROXY + GOOGLE FORM CỐ ĐỊNH + DỮ LIỆU MẪU
     // =========================================================================
     const DEFAULT_AI_WORKER_URL = 'https://calm-heart-fe62.toanvan675.workers.dev';
-    const GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScv-3_2z_sH4yuBSQTLdD0XY51qMHFSYnq19FAMNSIm87_uaQ/viewform?usp=publish-editor';
-    const GOOGLE_FORM_EMBED_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScv-3_2z_sH4yuBSQTLdD0XY51qMHFSYnq19FAMNSIm87_uaQ/viewform?embedded=true';
+
+    // Biểu mẫu Google Form cố định nhận toàn bộ dữ liệu tự động sau khi bấm "Dò Lỗi Toàn Văn"
+    // Ánh xạ đúng 3 cột trên Google Form:
+    //   1. entry.663273829  -> Nội dung bản nháp
+    //   2. entry.1604934622 -> Nội dung sau khi chỉnh sửa
+    //   3. entry.474391760  -> Khác (Tiêu đề, Rubric & Kết quả dò lỗi toàn văn)
+    const GOOGLE_FORM_PREFILLED_BASE_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdfgKDjE5d1iyO6lKBM0yYers4rQkKHtDTBtqlcWIvjk2tfow/viewform?usp=pp_url';
+    const GOOGLE_FORM_RESPONSE_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdfgKDjE5d1iyO6lKBM0yYers4rQkKHtDTBtqlcWIvjk2tfow/formResponse';
+    const LOCKED_GOOGLE_FORM_ENTRY_IDS = Object.freeze([
+      'entry.663273829',
+      'entry.1604934622',
+      'entry.474391760'
+    ]);
+    const GOOGLE_FORM_COLUMN_LABELS = Object.freeze([
+      'Nội dung bản nháp',
+      'Nội dung sau khi chỉnh sửa',
+      'Khác (Tiêu đề, Rubric & Kết quả dò lỗi)'
+    ]);
 
     const SAMPLE_DATA = {
       topic: 'Phân tích tác động của Trí tuệ nhân tạo tạo sinh (Generative AI) đến năng suất và yêu cầu kỹ năng của sinh viên khối ngành Kinh tế - Quản trị tại Việt Nam giai đoạn 2023–2025.',
@@ -1333,24 +1349,24 @@
         title: '1. Chẩn đoán Cấu trúc & Rubric',
         badge: 'Bước 1 • Chống lệch đề',
         description: 'Đóng vai giảng viên phản biện, đối chiếu bản nháp với đề bài & rubric để chỉ ra lỗ hổng lập luận mà không viết hộ.',
-        systemPrompt: 'Bạn là Trợ lý Phản biện Học thuật Đại học. Nhiệm vụ của bạn là đánh giá bản nháp dựa trên Đề bài và Rubric được cung cấp.\nNGUYÊN TẮC BẮT BUỘC:\n1. KHÔNG viết lại toàn bộ bài thay cho sinh viên.\n2. Chỉ ra cụ thể đoạn nào bị lệch mục tiêu đề bài, đoạn nào thiếu luận cứ hoặc ngụy biện khái quát hóa vội vàng.\n3. Đưa ra câu hỏi gợi mở tư duy phản biện để sinh viên tự bổ sung.',
-        userTemplate: 'Đề bài: [Dán đề bài]\nRubric chấm điểm: [Dán tiêu chí Rubric]\nBản nháp: [Dán nội dung bài viết]\nHãy phân tích mức độ đáp ứng từng tiêu chí Rubric và chỉ ra 3 điểm yếu nhất trong mạch lập luận.'
+        systemPrompt: 'Bạn là Trợ lý Phản biện Học thuật Đại học. Nhiệm vụ của bạn là đánh giá bản nháp dựa trên Đề bài và Rubric được cung cấp.\nNGUYÊN TẮC BẮT BUỘC:\n1. Phản hồi 100% bằng TIẾNG VIỆT NAM chuẩn học thuật. Tuyệt đối KHÔNG trả lời, nhận xét hay đặt câu hỏi bằng tiếng Anh.\n2. KHÔNG viết lại toàn bộ bài thay cho sinh viên.\n3. Chỉ ra cụ thể đoạn nào bị lệch mục tiêu đề bài, đoạn nào thiếu luận cứ hoặc ngụy biện khái quát hóa vội vàng.\n4. Đưa ra câu hỏi gợi mở tư duy phản biện để sinh viên tự bổ sung.',
+        userTemplate: 'Đề bài: [Dán đề bài]\nRubric chấm điểm: [Dán tiêu chí Rubric]\nBản nháp: [Dán nội dung bài viết]\nHãy phân tích bằng tiếng Việt Nam mức độ đáp ứng từng tiêu chí Rubric và chỉ ra 3 điểm yếu nhất trong mạch lập luận.'
       },
       {
         id: 'prompt-factcheck',
         title: '2. Rà soát Bằng chứng & Gắn cờ',
         badge: 'Bước 2 • Chống ảo giác nguồn',
         description: 'Quét toàn bộ số liệu thống kê, tên nghiên cứu và khẳng định tuyệt đối thiếu nguồn để cảnh báo rủi ro sai lệch.',
-        systemPrompt: 'Bạn là Chuyên viên Kiểm định Liêm chính Học thuật. Hãy quét toàn bộ văn bản và trích xuất mọi câu chứa:\n- Số liệu thống kê, tỷ lệ phần trăm, mốc thời gian.\n- Tên tổ chức, tác giả, nghiên cứu được nhắc đến.\n- Các khẳng định mang tính tuyệt đối ("chắc chắn", "hoàn toàn", "tất cả").\nGắn nhãn mức độ rủi ro (CAO / TRUNG BÌNH) và yêu cầu sinh viên cung cấp DOI, URL hoặc tài liệu gốc để xác minh.',
-        userTemplate: 'Hãy rà soát văn bản sau và lập Bảng Cờ Kiểm Chứng (Verification Flag Table) cho tất cả các luận cứ và số liệu chưa có trích dẫn chuẩn APA/IEEE:\n[Dán nội dung bài viết]'
+        systemPrompt: 'Bạn là Chuyên viên Kiểm định Liêm chính Học thuật. BẮT BUỘC phản hồi 100% bằng TIẾNG VIỆT NAM, tuyệt đối không dùng tiếng Anh. Hãy quét toàn bộ văn bản và trích xuất mọi câu chứa:\n- Số liệu thống kê, tỷ lệ phần trăm, mốc thời gian.\n- Tên tổ chức, tác giả, nghiên cứu được nhắc đến.\n- Các khẳng định mang tính tuyệt đối ("chắc chắn", "hoàn toàn", "tất cả").\nGắn nhãn mức độ rủi ro (CAO / TRUNG BÌNH) và yêu cầu sinh viên cung cấp DOI, URL hoặc tài liệu gốc để xác minh.',
+        userTemplate: 'Hãy rà soát văn bản sau và lập Bảng Cờ Kiểm Chứng bằng tiếng Việt Nam cho tất cả các luận cứ và số liệu chưa có trích dẫn chuẩn APA/IEEE:\n[Dán nội dung bài viết]'
       },
       {
         id: 'prompt-tone',
         title: '3. Tinh chỉnh Thuật ngữ Học thuật',
         badge: 'Bước 3 • Nâng chuẩn văn phong',
         description: 'Phát hiện cụm từ khẩu ngữ, cảm tính và gợi ý thuật ngữ học thuật chuẩn xác kèm giải thích để sinh viên tự lựa chọn.',
-        systemPrompt: 'Bạn là Biên tập viên Tạp chí Khoa học. Hãy rà soát văn phong của bản nháp, chỉ ra các cụm từ mang tính văn nói, báo chí hoặc cảm tính. Với mỗi cụm từ, đề xuất phương án thay thế chuẩn văn phong khoa học (khách quan, trung tính, chính xác) và giải thích lý do nâng cấp để sinh viên học hỏi.',
-        userTemplate: 'Phân tích các lỗi diễn đạt phi học thuật trong đoạn văn sau và lập bảng gợi ý nâng cấp thuật ngữ:\n[Dán nội dung bài viết]'
+        systemPrompt: 'Bạn là Biên tập viên Tạp chí Khoa học. BẮT BUỘC phản hồi 100% bằng TIẾNG VIỆT NAM, tuyệt đối không trả lời bằng tiếng Anh. Hãy rà soát văn phong của bản nháp, chỉ ra các cụm từ mang tính văn nói, báo chí hoặc cảm tính. Với mỗi cụm từ, đề xuất phương án thay thế chuẩn văn phong khoa học (khách quan, trung tính, chính xác) và giải thích lý do nâng cấp để sinh viên học hỏi.',
+        userTemplate: 'Phân tích bằng tiếng Việt Nam các lỗi diễn đạt phi học thuật trong đoạn văn sau và lập bảng gợi ý nâng cấp thuật ngữ:\n[Dán nội dung bài viết]'
       }
     ];
 
@@ -1393,6 +1409,17 @@
     // =========================================================================
     // 2. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG (STATE)
     // =========================================================================
+    function loadStoredFormLogs() {
+      try {
+        const raw = localStorage.getItem('sv_gform_submission_logs');
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
     const state = {
       activeTab: 'workspace',
       currentStep: 0,
@@ -1406,8 +1433,19 @@
           return DEFAULT_AI_WORKER_URL;
         }
       })(),
+      workerStatus: 'checking', // 'checking' | 'online' | 'fallback'
+      workerLatencyMs: null,
       workerConnected: null,
       workerLastError: '',
+      showAdvancedConfig: false,
+
+      // Cấu hình đồng bộ tự động Google Form (cố định 3 trường, khóa chỉnh sửa)
+      googleFormEntryIds: [...LOCKED_GOOGLE_FORM_ENTRY_IDS],
+      formSyncStatus: 'idle', // 'idle' | 'sending' | 'sent'
+      lastFormSyncTime: '',
+      lastFormSyncSummary: '',
+      formSubmissionLogs: loadStoredFormLogs(),
+
       topic: SAMPLE_DATA.topic,
       rubric: SAMPLE_DATA.rubric,
       originalDraft: SAMPLE_DATA.draft,
@@ -1478,6 +1516,12 @@
       return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     }
 
+    function getFormattedNow() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
     function showToast(type, message) {
       const container = document.getElementById('toast-container');
       if (!container) return;
@@ -1498,7 +1542,7 @@
 
       toastTimer = setTimeout(() => {
         if (container) container.innerHTML = '';
-      }, 3800);
+      }, 4000);
     }
 
     function copyTextToClipboard(text, successMsg = 'Đã sao chép vào bộ nhớ tạm!') {
@@ -2070,7 +2114,10 @@
         `Độ dài hiện tại: ${countWords(state.editedDraft)} từ`,
         state.editedDraft
       );
-      showToast('success', 'Đã lưu mốc lịch sử chỉnh sửa mới!');
+      if (state.analysisResult) {
+        sendAuditDataToGoogleForm(state.analysisResult, false, true);
+      }
+      showToast('success', 'Đã lưu mốc lịch sử biên tập!');
       render();
     }
 
@@ -2084,360 +2131,389 @@
     }
 
     // =========================================================================
-    // 7. KẾT NỐI CLOUDFLARE WORKER AI CHUẨN XÁC + DÒ LỖI TOÀN VĂN
+    // 7. ĐỘNG CƠ PHÂN TÍCH TOÀN VĂN (CLOUDFLARE WORKER AI + BỘ QUÉT TỪ ĐIỂN)
     // =========================================================================
-    function extractTextFromWorkerPayload(data) {
-      if (!data) return '';
-      if (typeof data === 'string') return data;
-      if (typeof data.text === 'string' && data.text.trim()) return data.text;
-      if (typeof data.result === 'string' && data.result.trim()) return data.result;
-      if (data.result && typeof data.result === 'object') {
-        if (typeof data.result.response === 'string' && data.result.response.trim()) return data.result.response;
-        if (typeof data.result.text === 'string' && data.result.text.trim()) return data.result.text;
-      }
-      if (typeof data.response === 'string' && data.response.trim()) return data.response;
-      if (typeof data.output === 'string' && data.output.trim()) return data.output;
-      if (typeof data.answer === 'string' && data.answer.trim()) return data.answer;
-      if (typeof data.content === 'string' && data.content.trim()) return data.content;
-      if (
-        Array.isArray(data.choices) &&
-        data.choices[0] &&
-        data.choices[0].message &&
-        typeof data.choices[0].message.content === 'string'
-      ) {
-        return data.choices[0].message.content;
-      }
-      if (
-        Array.isArray(data.candidates) &&
-        data.candidates[0] &&
-        data.candidates[0].content &&
-        Array.isArray(data.candidates[0].content.parts)
-      ) {
-        const joinedParts = data.candidates[0].content.parts
-          .filter((p) => p && typeof p.text === 'string' && !p.thought)
-          .map((p) => p.text)
-          .join('\n')
-          .trim();
-        if (joinedParts) return joinedParts;
-      }
-      return '';
-    }
+    /**
+     * Phân tách văn bản dài thành các phân đoạn hợp lý theo ranh giới đoạn văn/câu (~4.000 ký tự/đoạn)
+     */
+    function splitDraftIntoChunks(text, maxChars = 4000) {
+      const cleaned = String(text || '').trim();
+      if (!cleaned) return [];
+      if (cleaned.length <= maxChars) return [cleaned];
 
-    function parseJsonFromAIResponse(rawText) {
-      if (rawText && typeof rawText === 'object') return rawText;
-      const openFence = new RegExp('^\\x60\\x60\\x60(?:json)?\\s*', 'i');
-      const closeFence = new RegExp('\\s*\\x60\\x60\\x60$', 'i');
-      const cleaned = String(rawText || '')
-        .replace(openFence, '')
-        .replace(closeFence, '')
-        .trim();
+      const paragraphs = cleaned.split(/\n+/);
+      const chunks = [];
+      let currentChunk = '';
 
-      try {
-        return JSON.parse(cleaned);
-      } catch (e) {
-        const firstBrace = cleaned.indexOf('{');
-        const lastBrace = cleaned.lastIndexOf('}');
-        if (firstBrace !== -1 && lastBrace > firstBrace) {
-          return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+      for (const para of paragraphs) {
+        if (!para.trim()) continue;
+        if ((currentChunk + '\n\n' + para).trim().length <= maxChars) {
+          currentChunk = currentChunk ? `${currentChunk}\n\n${para}` : para;
+        } else {
+          if (currentChunk) {
+            chunks.push(currentChunk);
+            currentChunk = '';
+          }
+          if (para.length <= maxChars) {
+            currentChunk = para;
+          } else {
+            const sentences = para.split(/(?<=[.!?])\s+/);
+            for (const sent of sentences) {
+              if ((currentChunk + ' ' + sent).trim().length <= maxChars) {
+                currentChunk = currentChunk ? `${currentChunk} ${sent}` : sent;
+              } else {
+                if (currentChunk) chunks.push(currentChunk);
+                currentChunk = sent.slice(0, maxChars);
+              }
+            }
+          }
         }
-        throw new Error('Phản hồi Worker AI không đúng định dạng JSON.');
       }
+
+      if (currentChunk) chunks.push(currentChunk);
+      return chunks.length > 0 ? chunks : [cleaned];
     }
 
-    async function executeWorkerFetchWithTimeout(url, headers, bodyString, timeoutMs = 45000) {
+    /**
+     * Kiểm tra kết nối & đánh thức Cloudflare Worker AI Proxy
+     */
+    async function checkWorkerHealth(isSilent = false) {
+      const endpoint = (state.workerUrl || DEFAULT_AI_WORKER_URL || '').trim();
+      if (!endpoint) {
+        state.workerStatus = 'fallback';
+        state.workerConnected = false;
+        state.workerLatencyMs = null;
+        updateSidebarAndWelcomeUI();
+        return false;
+      }
+
+      state.workerStatus = 'checking';
+      updateSidebarAndWelcomeUI();
+
+      const startedAt = performance.now();
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
       try {
-        const res = await fetch(url, {
+        const res = await fetch(endpoint, {
           method: 'POST',
-          headers,
-          body: bodyString,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ping: true,
+            language: 'vi',
+            systemPrompt: 'Trả lời ngắn gọn bằng tiếng Việt Nam.',
+            userPrompt: 'Xin chào'
+          }),
           signal: controller.signal
         });
         clearTimeout(timeoutId);
-        return res;
+
+        const latency = Math.max(1, Math.round(performance.now() - startedAt));
+        if (res.ok) {
+          state.workerStatus = 'online';
+          state.workerConnected = true;
+          state.workerLatencyMs = latency;
+          state.workerLastError = '';
+          updateSidebarAndWelcomeUI();
+          if (!isSilent) {
+            showToast('success', `Kết nối Cloudflare Worker AI thành công (${latency}ms)!`);
+          }
+          return true;
+        }
+        throw new Error(`HTTP ${res.status}`);
       } catch (err) {
         clearTimeout(timeoutId);
-        if (err && err.name === 'AbortError') {
-          throw new Error(`Quá thời gian chờ phản hồi từ Worker (${Math.round(timeoutMs / 1000)}s).`);
+        state.workerStatus = 'fallback';
+        state.workerConnected = false;
+        state.workerLatencyMs = null;
+        state.workerLastError = (err && err.message) || 'Worker chưa phản hồi';
+        updateSidebarAndWelcomeUI();
+        if (!isSilent) {
+          showToast('info', 'Worker AI chưa phản hồi, hệ thống sẵn sàng chạy chế độ Hybrid/Cục bộ.');
         }
+        return false;
+      }
+    }
+
+    /**
+     * Lưu URL Cloudflare Worker AI tùy chỉnh và kiểm tra kết nối ngay
+     */
+    async function saveCustomWorkerUrl(rawUrl) {
+      const cleaned = String(rawUrl || '').trim() || DEFAULT_AI_WORKER_URL;
+      state.workerUrl = cleaned;
+      try {
+        localStorage.setItem('sv_ai_worker_url', cleaned);
+      } catch (e) {}
+      render();
+      await checkWorkerHealth(false);
+      render();
+    }
+
+    /**
+     * Kiểm tra xem chuỗi phản hồi từ AI có bị viết bằng tiếng Anh thay vì tiếng Việt Nam hay không
+     */
+    function isEnglishResponseText(text) {
+      if (!text || typeof text !== 'string') return false;
+      const trimmed = text.trim();
+      if (trimmed.length < 12) return false;
+
+      const vnDiacritics = (
+        trimmed.match(/[ăâđêôơưĂÂĐÊÔƠƯàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/g) || []
+      ).length;
+      const englishStopWords = (
+        trimmed.match(
+          /\b(the|and|is|are|was|were|this|that|with|from|your|essay|draft|student|students|argument|arguments|evidence|citation|citations|however|therefore|overall|analysis|should|could|would|please|provide|source|sources|academic|claim|claims|lack|lacks|missing)\b/gi
+        ) || []
+      ).length;
+
+      if (vnDiacritics === 0 && englishStopWords >= 2) return true;
+      if (englishStopWords >= 4 && englishStopWords > vnDiacritics * 1.4) return true;
+      return false;
+    }
+
+    /**
+     * Gọi Cloudflare Worker AI Proxy với cơ chế ép buộc phản hồi 100% bằng tiếng Việt Nam
+     */
+    async function callCloudflareWorkerAI(systemPrompt, userPrompt, responseFormat = 'text') {
+      const endpoint = (state.workerUrl || DEFAULT_AI_WORKER_URL || '').trim();
+      if (!endpoint) {
+        throw new Error('Chưa cấu hình URL Cloudflare Worker AI');
+      }
+
+      const strictVietnameseMandate =
+        'QUY TẮC NGÔN NGỮ BẮT BUỘC: Bạn TUYỆT ĐỐI KHÔNG ĐƯỢC phản hồi bài làm của sinh viên bằng tiếng Anh. Toàn bộ câu nhận xét, phân tích, giải thích, tóm tắt và câu hỏi gợi mở BẮT BUỘC phải viết 100% bằng TIẾNG VIỆT NAM chuẩn học thuật.';
+      const enforcedSystemPrompt = `${strictVietnameseMandate}\n\n${systemPrompt}`;
+      const enforcedUserPrompt = `${userPrompt}\n\n[LƯU Ý QUAN TRỌNG: Bắt buộc trả lời hoàn toàn bằng TIẾNG VIỆT NAM. Không được dùng tiếng Anh.]`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 22000);
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            language: 'vi',
+            lang: 'vi-VN',
+            systemPrompt: enforcedSystemPrompt,
+            userPrompt: enforcedUserPrompt,
+            system: enforcedSystemPrompt,
+            prompt: enforcedUserPrompt,
+            messages: [
+              { role: 'system', content: enforcedSystemPrompt },
+              { role: 'user', content: enforcedUserPrompt }
+            ],
+            responseFormat
+          }),
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        if (!response.ok) {
+          throw new Error(`Worker trả về mã lỗi HTTP ${response.status}`);
+        }
+
+        const rawText = await response.text();
+        let parsedJson = null;
+        try {
+          parsedJson = JSON.parse(rawText);
+        } catch (e) {
+          parsedJson = null;
+        }
+
+        if (parsedJson && typeof parsedJson === 'object') {
+          if (parsedJson.error) {
+            throw new Error(typeof parsedJson.error === 'string' ? parsedJson.error : JSON.stringify(parsedJson.error));
+          }
+          // Nếu Worker trả trực tiếp object kết quả phân tích
+          if (responseFormat === 'json' && (parsedJson.rubricBreakdown || parsedJson.verificationFlags || parsedJson.toneRefinements)) {
+            return parsedJson;
+          }
+
+          const extractedText =
+            (parsedJson.result && parsedJson.result.response) ||
+            parsedJson.response ||
+            parsedJson.text ||
+            parsedJson.output ||
+            (parsedJson.choices && parsedJson.choices[0] && parsedJson.choices[0].message && parsedJson.choices[0].message.content) ||
+            (parsedJson.content && parsedJson.content[0] && parsedJson.content[0].text) ||
+            '';
+
+          if (responseFormat === 'json') {
+            if (typeof extractedText === 'object' && extractedText !== null) return extractedText;
+            const jsonMatch = String(extractedText).match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              return JSON.parse(jsonMatch[0]);
+            }
+          }
+
+          const finalOutputText = String(extractedText || rawText);
+          if (responseFormat === 'text' && isEnglishResponseText(finalOutputText)) {
+            throw new Error('Worker AI phản hồi bằng tiếng Anh, đã tự động chuyển sang bộ phản biện tiếng Việt Nam.');
+          }
+          return finalOutputText;
+        }
+
+        if (responseFormat === 'json') {
+          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+          if (jsonMatch) return JSON.parse(jsonMatch[0]);
+        }
+
+        if (responseFormat === 'text' && isEnglishResponseText(rawText)) {
+          throw new Error('Worker AI phản hồi bằng tiếng Anh, đã tự động chuyển sang bộ phản biện tiếng Việt Nam.');
+        }
+        return rawText;
+      } catch (err) {
+        clearTimeout(timeoutId);
         throw err;
       }
     }
 
     /**
-     * Gọi Cloudflare Worker Proxy đa tương thích:
-     * 1. Gửi chuẩn { systemPrompt, userPrompt, mode, prompt } với application/json
-     * 2. Nếu trình duyệt chặn CORS preflight (Failed to fetch), tự thử lại bằng text/plain (không kích hoạt OPTIONS preflight)
-     * 3. Nếu Worker trả HTTP 400/422 (yêu cầu chuẩn Gemini contents), tự chuyển sang payload contents/systemInstruction
-     * 4. Tự động thử lại 1 lần nếu gặp lỗi tạm thời (429/502/503/504)
+     * Bộ quét từ điển & phân tích cấu trúc toàn văn cục bộ (vận hành độc lập & làm nền cho Hybrid AI)
      */
-    async function callCloudflareWorkerAI(systemPrompt, userPrompt, mode = 'json') {
-      const url = (state.workerUrl || DEFAULT_AI_WORKER_URL || '').trim();
-      if (!url) {
-        throw new Error('Chưa cấu hình URL Cloudflare Worker.');
-      }
-
-      const primaryBody = JSON.stringify({
-        systemPrompt,
-        userPrompt,
-        mode,
-        prompt: `${systemPrompt}\n\n${userPrompt}`
-      });
-
-      const geminiNativeBody = JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: userPrompt }]
-          }
-        ],
-        systemInstruction: {
-          parts: [{ text: systemPrompt }]
-        },
-        generationConfig: mode === 'json' ? { responseMimeType: 'application/json' } : {}
-      });
-
-      const sendRequest = async () => {
-        let res;
-        try {
-          res = await executeWorkerFetchWithTimeout(
-            url,
-            { 'Content-Type': 'application/json' },
-            primaryBody,
-            45000
-          );
-        } catch (firstErr) {
-          const isNetworkOrCors =
-            firstErr instanceof TypeError ||
-            /failed to fetch|networkerror|load failed/i.test(String(firstErr && firstErr.message));
-          if (isNetworkOrCors) {
-            try {
-              res = await executeWorkerFetchWithTimeout(
-                url,
-                { 'Content-Type': 'text/plain;charset=UTF-8' },
-                primaryBody,
-                45000
-              );
-            } catch (secondErr) {
-              throw new Error(
-                'Không thể kết nối tới Worker (lỗi mạng, CORS chưa bật trên Worker hoặc sai URL).'
-              );
-            }
-          } else {
-            throw firstErr;
-          }
-        }
-
-        // Nếu Worker kỳ vọng cấu trúc Gemini native { contents, systemInstruction }
-        if (res.status === 400 || res.status === 422) {
-          const fallbackRes = await executeWorkerFetchWithTimeout(
-            url,
-            { 'Content-Type': 'application/json' },
-            geminiNativeBody,
-            45000
-          );
-          if (fallbackRes.ok) {
-            res = fallbackRes;
-          }
-        }
-
-        if (!res.ok) {
-          let errDetail = `HTTP ${res.status}`;
-          try {
-            const errBody = await res.text();
-            if (errBody) {
-              try {
-                const parsedErr = JSON.parse(errBody);
-                const msg =
-                  parsedErr.error?.message ||
-                  (typeof parsedErr.error === 'string' ? parsedErr.error : '') ||
-                  parsedErr.message ||
-                  errBody;
-                errDetail += `: ${String(msg).slice(0, 120)}`;
-              } catch (e) {
-                errDetail += `: ${errBody.replace(/<[^>]*>/g, ' ').trim().slice(0, 120)}`;
-              }
-            }
-          } catch (e) {}
-          const httpError = new Error(errDetail);
-          httpError.status = res.status;
-          throw httpError;
-        }
-
-        const rawResponseText = await res.text();
-        if (!rawResponseText || !rawResponseText.trim()) {
-          throw new Error('Worker trả về nội dung rỗng.');
-        }
-
-        let data = null;
-        try {
-          data = JSON.parse(rawResponseText);
-        } catch (e) {
-          // Trường hợp Worker trả trực tiếp chuỗi văn bản/JSON không bọc object
-          return rawResponseText.trim();
-        }
-
-        if (data && data.error) {
-          const errMsg =
-            data.error.message ||
-            (typeof data.error === 'string' ? data.error : JSON.stringify(data.error));
-          throw new Error(`Lỗi từ Worker: ${errMsg}`);
-        }
-
-        const extracted = extractTextFromWorkerPayload(data);
-        if (extracted) return extracted;
-
-        if (
-          typeof data === 'object' &&
-          (data.rubricBreakdown || data.verificationFlags || data.toneRefinements)
-        ) {
-          return JSON.stringify(data);
-        }
-
-        throw new Error('Không đọc được trường dữ liệu phản hồi từ Worker.');
-      };
-
-      try {
-        return await sendRequest();
-      } catch (err) {
-        const transient = err && [429, 502, 503, 504].includes(err.status);
-        if (transient) {
-          await new Promise((r) => setTimeout(r, 1500));
-          return await sendRequest();
-        }
-        throw err;
-      }
-    }
-
-    function splitDraftIntoChunks(text, maxChars = 4500) {
-      const paragraphs = text.split(/\n+/);
-      const chunks = [];
-      let current = '';
-
-      for (const p of paragraphs) {
-        if ((current + '\n\n' + p).length > maxChars && current.trim()) {
-          chunks.push(current.trim());
-          current = p;
-        } else {
-          current = current ? `${current}\n\n${p}` : p;
-        }
-      }
-      if (current.trim()) chunks.push(current.trim());
-      return chunks.length > 0 ? chunks : [text];
-    }
-
-    function runLocalHeuristicAnalysis(topic, rubric, draft) {
-      const sentences = draft
-        .replace(/([.!?])\s+/g, '$1\n')
-        .split(/\n+/)
-        .map((s) => s.trim())
-        .filter((s) => s.length > 8);
-
-      const verificationFlags = [];
-      let flagIdx = 1;
-
-      sentences.forEach((sent) => {
-        const hasNumber = /\d+(\.\d+)?%|\b(19|20)\d{2}\b|\b\d+\s*(lần|năm|người|sinh viên|trường)\b/i.test(sent);
-        const hasOrg = /(Harvard|Bộ Giáo dục|UNESCO|World Bank|nghiên cứu|thống kê|khảo sát|báo cáo)/i.test(sent);
-        const hasAbsolute = /(chắc chắn|hoàn toàn|tuyệt đối|tất cả mọi|100%)/i.test(sent);
-
-        if (hasNumber || hasOrg || hasAbsolute) {
-          const riskLevel = hasNumber && hasOrg ? 'HIGH' : 'MEDIUM';
-          let flagReason = 'Chứa số liệu định lượng hoặc tên tổ chức nhưng chưa kèm trích dẫn chuẩn APA/IEEE.';
-          if (hasAbsolute && !hasNumber) {
-            flagReason = 'Khẳng định mang tính tuyệt đối hóa chưa có giới hạn phạm vi nghiên cứu.';
-          }
-          verificationFlags.push({
-            id: `flag-${flagIdx++}`,
-            excerpt: sent,
-            riskLevel,
-            flagReason,
-            verificationGuide: 'Đối chiếu tài liệu gốc (Google Scholar / DOI / báo cáo chính thức) hoặc diễn đạt giảm nhẹ mức độ khẳng định.'
-          });
-        }
-      });
-
-      const toneRefinements = [];
+    function runLocalDeterministicAudit(topic, rubric, draft) {
+      const chunks = splitDraftIntoChunks(draft, 4000);
       const lowerDraft = draft.toLowerCase();
 
-      ACADEMIC_TONE_DICTIONARY.forEach((entry) => {
-        const idx = lowerDraft.indexOf(entry.phrase.toLowerCase());
-        if (idx !== -1) {
-          const exactMatch = draft.slice(idx, idx + entry.phrase.length);
+      // 1. Phân tích từng tiêu chí Rubric
+      const rubricLines = String(rubric || '')
+        .split(/\r?\n+/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const effectiveRubricLines = rubricLines.length > 0
+        ? rubricLines
+        : [
+            '1. Bám sát đề bài & Phạm vi nghiên cứu',
+            '2. Cấu trúc lập luận & Tính logic học thuật',
+            '3. Bằng chứng & Trích dẫn nguồn tin cậy',
+            '4. Văn phong & Thuật ngữ chuyên ngành'
+          ];
+
+      const hasFormalCitation = /\([A-ZÀ-Ỹa-zà-ỹ\s&.,]+,\s*(19|20)\d{2}\)|doi\.org|https?:\/\//i.test(draft);
+      const topicKeywords = String(topic || '')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length > 3);
+      const matchedTopicWords = topicKeywords.filter((kw) => lowerDraft.includes(kw));
+      const topicCoverage = topicKeywords.length > 0 ? matchedTopicWords.length / topicKeywords.length : 0.7;
+
+      const rubricBreakdown = effectiveRubricLines.map((line) => {
+        const lowerLine = line.toLowerCase();
+        if (lowerLine.includes('trích dẫn') || lowerLine.includes('bằng chứng') || lowerLine.includes('số liệu')) {
+          return {
+            criterion: line,
+            status: hasFormalCitation ? 'CAN_BO_SUNG' : 'LECH_MUC_TIEU',
+            feedback: hasFormalCitation
+              ? 'Bài viết có đề cập nguồn nhưng vẫn còn các số liệu thống kê chưa gắn trích dẫn chuẩn APA/IEEE hoặc mã DOI.'
+              : 'Bài viết đưa ra nhiều số liệu và tên tổ chức nhưng hoàn toàn thiếu trích dẫn nguồn gốc kiểm chứng được.',
+            actionPrompt: 'Bổ sung tên tác giả, năm công bố (APA 7) hoặc đường dẫn tài liệu gốc cho mọi số liệu định lượng.'
+          };
+        }
+        if (lowerLine.includes('văn phong') || lowerLine.includes('thuật ngữ')) {
+          return {
+            criterion: line,
+            status: 'CAN_BO_SUNG',
+            feedback: 'Còn xuất hiện các cụm từ mang tính khẩu ngữ, báo chí hoặc khẳng định cảm tính chưa đạt chuẩn học thuật.',
+            actionPrompt: 'Chuyển sang Bước 3 để rà soát và thay thế các cụm từ khẩu ngữ bằng thuật ngữ khách quan.'
+          };
+        }
+        if (lowerLine.includes('đề bài') || lowerLine.includes('phạm vi')) {
+          return {
+            criterion: line,
+            status: topicCoverage >= 0.45 ? 'DAT' : 'CAN_BO_SUNG',
+            feedback: topicCoverage >= 0.45
+              ? 'Nội dung bám sát từ khóa trọng tâm và đối tượng nghiên cứu được nêu trong đề bài.'
+              : 'Một số khía cạnh quan trọng của đề bài (bối cảnh thời gian hoặc đối tượng cụ thể) chưa được làm rõ.',
+            actionPrompt: 'Đối chiếu lại phần mở bài và kết luận để bảo đảm bao quát đủ phạm vi không gian và thời gian của đề bài.'
+          };
+        }
+        return {
+          criterion: line,
+          status: chunks.length >= 1 && countWords(draft) >= 120 ? 'CAN_BO_SUNG' : 'LECH_MUC_TIEU',
+          feedback: 'Mạch triển khai đã nêu được các ý chính nhưng cần tăng cường lập luận phản biện đa chiều và dẫn chứng thực nghiệm.',
+          actionPrompt: 'Bổ sung câu chủ đề rõ ràng cho từng đoạn và giải thích cơ chế tác động thay vì chỉ nêu nhận định chung.'
+        };
+      });
+
+      // 2. Quét toàn bộ câu chứa số liệu, tên tổ chức hoặc khẳng định tuyệt đối thiếu nguồn -> Bảng Cờ Kiểm Chứng
+      const sentences = draft
+        .split(/(?<=[.!?])\s+|\n+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 15);
+
+      const verificationFlags = [];
+      const seenExcerpts = new Set();
+
+      for (const sentence of sentences) {
+        if (seenExcerpts.has(sentence)) continue;
+        const hasStat = /\d+(?:[.,]\d+)?%|\bgấp\s+\d+\s+lần\b|\b\d+\s*(?:tỷ|triệu|nghìn|năm)\b/i.test(sentence);
+        const hasNamedEntity = /(Đại học|Harvard|MIT|Stanford|Bộ Giáo dục|UNESCO|World Bank|OECD|IMF|McKinsey|Gartner|Tổng cục Thống kê|nghiên cứu|thống kê|khảo sát)/i.test(sentence);
+        const hasAbsoluteClaim = /(chắc chắn|hoàn toàn|tuyệt đối|tất cả|100%)/i.test(sentence);
+        const sentenceHasCitation = /\([A-ZÀ-Ỹa-zà-ỹ\s&.,]+,\s*(19|20)\d{2}\)|doi\.org|https?:\/\//i.test(sentence);
+
+        if ((hasStat || hasNamedEntity || hasAbsoluteClaim) && !sentenceHasCitation) {
+          seenExcerpts.add(sentence);
+          const isHigh = hasStat && (hasNamedEntity || !sentenceHasCitation);
+          verificationFlags.push({
+            id: `flag-${verificationFlags.length + 1}`,
+            riskLevel: isHigh ? 'HIGH' : 'MEDIUM',
+            excerpt: sentence,
+            flagReason: hasStat
+              ? 'Chứa số liệu thống kê / định lượng cụ thể nhưng thiếu trích dẫn tác giả, năm công bố hoặc tài liệu gốc (nguy cơ ảo giác AI).'
+              : hasNamedEntity
+              ? 'Viện dẫn nghiên cứu hoặc cơ quan tổ chức nhưng chưa cung cấp thông tin thư mục để đối chiếu.'
+              : 'Sử dụng từ ngữ khẳng định mang tính tuyệt đối hóa khi chưa có bằng chứng thực nghiệm đi kèm.',
+            verificationGuide: 'Tra cứu tên tổ chức + từ khóa số liệu trên Google Scholar/Semantic Scholar; nếu không có nguồn gốc xác thực, hãy lược bỏ số liệu ước đoán.'
+          });
+        }
+      }
+
+      // 3. Quét toàn văn bằng Từ điển Văn phong Học thuật
+      const toneRefinements = [];
+      const seenPhrases = new Set();
+
+      for (const entry of ACADEMIC_TONE_DICTIONARY) {
+        const regex = new RegExp(escapeRegExp(entry.phrase), 'i');
+        const match = draft.match(regex);
+        if (match && !seenPhrases.has(match[0].toLowerCase())) {
+          seenPhrases.add(match[0].toLowerCase());
           toneRefinements.push({
-            originalPhrase: exactMatch,
+            originalPhrase: match[0],
             academicAlternative: entry.replacement,
             category: entry.category,
             explanation: entry.explanation,
             applied: false
           });
         }
-      });
+      }
 
-      const rubricLines = rubric
-        .split(/\n+/)
-        .map((l) => l.trim())
-        .filter(Boolean);
-
-      const rubricBreakdown = (rubricLines.length > 0
-        ? rubricLines
-        : [
-            '1. Bám sát đề bài & Phạm vi nghiên cứu',
-            '2. Cấu trúc & Lập luận phản biện',
-            '3. Bằng chứng & Trích dẫn khoa học',
-            '4. Văn phong & Thuật ngữ học thuật'
-          ]
-      ).map((line, i) => {
-        const isEvidence = /bằng chứng|trích dẫn|số liệu/i.test(line);
-        const isTone = /văn phong|thuật ngữ/i.test(line);
-        const status =
-          isEvidence && verificationFlags.length > 0
-            ? 'LECH_MUC_TIEU'
-            : isTone && toneRefinements.length > 0
-            ? 'CAN_BO_SUNG'
-            : i === 0
-            ? 'DAT'
-            : 'CAN_BO_SUNG';
-
-        return {
-          criterion: line,
-          status,
-          feedback:
-            status === 'LECH_MUC_TIEU'
-              ? `Phát hiện ${verificationFlags.length} câu chứa số liệu/nguồn chưa được trích dẫn minh bạch.`
-              : status === 'CAN_BO_SUNG'
-              ? `Cần rà soát lại ${toneRefinements.length} cụm từ khẩu ngữ và bổ sung luận cứ đối chứng.`
-              : 'Nội dung mở đầu bám sát đối tượng và phạm vi đề bài đặt ra.',
-          actionPrompt: 'Bổ sung nguồn trích dẫn học thuật uy tín và chuẩn hóa các cụm từ cảm tính ở Bước 2 & Bước 3.'
-        };
-      });
-
+      // 4. Lỗ hổng lập luận phản biện
       const structureIssues = [
         {
-          aspect: 'Khái quát hóa vội vàng (Hasty Generalization)',
-          issue: 'Một số nhận định đưa ra kết luận mang tính tuyệt đối về xu hướng thay thế lao động hoặc tỷ lệ lạm dụng AI.',
-          criticalQuestion: 'Có ngoại lệ nào theo từng nhóm ngành hẹp hoặc quy mô doanh nghiệp mà lập luận hiện tại chưa xét tới?'
+          aspect: 'Tính khách quan & Bằng chứng định lượng',
+          issue: verificationFlags.length > 0
+            ? `Phát hiện ${verificationFlags.length} tuyên bố/số liệu chưa có nguồn trích dẫn chuẩn, dễ làm giảm độ tin cậy khoa học của toàn bài.`
+            : 'Cần bổ sung thêm các nghiên cứu đối chứng để củng cố tính thuyết phục của luận điểm.',
+          criticalQuestion: 'Nếu giảng viên yêu cầu cung cấp đường dẫn hoặc bài báo gốc cho các số liệu này, bạn có thể trích xuất ngay không?'
         },
         {
-          aspect: 'Thiếu trích dẫn kiểm chứng (Unverified Citations)',
-          issue: `Hệ thống phát hiện ${verificationFlags.length} câu dẫn số liệu/tổ chức nhưng thiếu thông tin năm xuất bản, tác giả hoặc DOI.`,
-          criticalQuestion: 'Nếu giảng viên yêu cầu mở tài liệu gốc cho từng con số trong bài, bạn có thể cung cấp ngay không?'
-        },
-        {
-          aspect: 'Tính khách quan học thuật (Academic Objectivity)',
-          issue: `Phát hiện ${toneRefinements.length} vị trí sử dụng từ ngữ khẩu ngữ, cảm tính hoặc đại từ nhân xưng chủ quan.`,
-          criticalQuestion: 'Làm thế nào để chuyển các nhận xét cảm tính thành mô tả hiện tượng khách quan, trung tính?'
+          aspect: 'Mức độ khái quát hóa & Tư duy phản biện',
+          issue: toneRefinements.length > 0
+            ? `Bài viết còn ${toneRefinements.length} cụm từ mang sắc thái khẩu ngữ hoặc tuyệt đối hóa vấn đề.`
+            : 'Bố cục tương đối mạch lạc, có thể đào sâu thêm giới hạn nghiên cứu và hàm ý chính sách.',
+          criticalQuestion: 'Có ngoại lệ hoặc điều kiện biên nào khiến nhận định này không còn đúng trong bối cảnh thực tế tại Việt Nam không?'
         }
       ];
 
-      const wordCount = countWords(draft);
-      const penalty = Math.min(3.5, verificationFlags.length * 0.35 + toneRefinements.length * 0.15);
-      const estimatedScore = Math.max(5.0, Math.min(9.2, 8.8 - penalty));
+      const penalty = Math.min(3.2, verificationFlags.length * 0.45 + toneRefinements.length * 0.12);
+      const estimatedScore = Math.max(4.5, Math.min(9.2, Number((8.6 - penalty).toFixed(1))));
 
       return {
         estimatedScore,
-        goalDeviationSummary: `Đã rà soát toàn văn (${wordCount} từ): phát hiện ${verificationFlags.length} câu chứa số liệu/khẳng định cần kiểm chứng nguồn và ${toneRefinements.length} cụm từ chưa chuẩn văn phong học thuật cần sinh viên tự xem xét biên tập.`,
+        goalDeviationSummary: `Hệ thống đã quét toàn văn ${countWords(draft)} từ (${chunks.length} phân đoạn). Bài viết bám sát chủ đề chính nhưng phát hiện ${verificationFlags.length} điểm dữ liệu/trích dẫn cần xác minh nguồn gốc và ${toneRefinements.length} cụm từ cần chuẩn hóa sang văn phong học thuật.`,
         rubricBreakdown,
         structureIssues,
         verificationFlags,
@@ -2445,226 +2521,322 @@
       };
     }
 
-    async function callWorkerAnalysis(topic, rubric, draft, mode) {
-      const localBase = runLocalHeuristicAnalysis(topic, rubric, draft);
-      if (mode === 'local') {
-        state.workerConnected = false;
-        state.workerLastError = '';
-        state.usedEngineLabel = 'Quét cấp tốc (Java Script)';
-        return { result: localBase, workerSucceeded: false, errorReason: '' };
-      }
-
-      const chunks = splitDraftIntoChunks(draft, 4500);
-      const mergedFlags = [...localBase.verificationFlags];
-      const mergedTones = [...localBase.toneRefinements];
-      let remoteSummary = '';
-      let remoteRubric = null;
-      let remoteIssues = null;
-      let remoteScore = null;
-      let workerSucceeded = false;
-      let lastWorkerError = '';
-
-      const systemInstruction = `Bạn là Hệ thống Trợ lý Phản hồi & Kiểm chứng Học thuật (ScholarVerify AI) dành cho sinh viên đại học Việt Nam.
-Nhiệm vụ của bạn là phân tích bản nháp dựa trên Đề bài và Rubric, tuân thủ 3 nguyên tắc:
-1. KHÔNG viết lại toàn bộ bài thay cho sinh viên. Chỉ phản biện, chỉ ra độ lệch mục tiêu và đặt câu hỏi gợi mở.
-2. Quét TẤT CẢ số liệu thống kê, tên nghiên cứu/tổ chức, hoặc khẳng định tuyệt đối thiếu nguồn để gắn cờ kiểm chứng.
-3. Chỉ ra các cụm từ khẩu ngữ/cảm tính và đề xuất thuật ngữ học thuật chuẩn xác kèm giải thích ngắn gọn. Trường "originalPhrase" PHẢI trích nguyên văn chính xác từ bản nháp để hệ thống highlight tự động.
-
-BẮT BUỘC trả về DUY NHẤT một đối tượng JSON hợp lệ theo đúng cấu trúc sau:
-{
-  "estimatedScore": 6.5,
-  "goalDeviationSummary": "Nhận xét ngắn gọn mức độ bám sát đề bài và độ lệch mục tiêu",
-  "rubricBreakdown": [
-    {
-      "criterion": "Tên tiêu chí Rubric",
-      "status": "DAT | CAN_BO_SUNG | LECH_MUC_TIEU",
-      "feedback": "Nhận xét cụ thể",
-      "actionPrompt": "Hành động cụ thể sinh viên cần tự làm"
-    }
-  ],
-  "structureIssues": [
-    {
-      "aspect": "Khía cạnh lập luận",
-      "issue": "Mô tả lỗi logic",
-      "criticalQuestion": "Câu hỏi phản biện giúp sinh viên tự sửa"
-    }
-  ],
-  "verificationFlags": [
-    {
-      "id": "flag-1",
-      "excerpt": "Trích đoạn nguyên văn chứa số liệu hoặc tuyên bố nghi vấn",
-      "riskLevel": "HIGH | MEDIUM",
-      "flagReason": "Lý do gắn cờ",
-      "verificationGuide": "Hướng dẫn cách tự kiểm tra nguồn"
-    }
-  ],
-  "toneRefinements": [
-    {
-      "originalPhrase": "Cụm từ văn nói nguyên văn trong bài gốc",
-      "academicAlternative": "Thuật ngữ học thuật thay thế",
-      "category": "Loại lỗi diễn đạt",
-      "explanation": "Lý do nâng cấp"
-    }
-  ]
-}`;
-
-      for (let i = 0; i < chunks.length; i++) {
-        state.magicStageText = `Đang kết nối Cloudflare Worker AI (đoạn ${i + 1}/${chunks.length})...`;
-        state.magicProgress = Math.min(92, 24 + Math.round(((i + 1) / chunks.length) * 64));
-        const progBar = document.getElementById('scan-progress-bar');
-        const progTxt = document.getElementById('scan-stage-text');
-        if (progBar) progBar.style.width = `${state.magicProgress}%`;
-        if (progTxt) progTxt.textContent = state.magicStageText;
-
-        const userPrompt = `ĐỀ BÀI / MỤC TIÊU:
-${topic || 'Tiểu luận học thuật đại học'}
-
-TIÊU CHÍ RUBRIC:
-${rubric || 'Đánh giá theo chuẩn tiểu luận đại học: Bám sát đề bài, Lập luận logic, Bằng chứng tin cậy, Văn phong học thuật.'}
-
-BẢN NHÁP CỦA SINH VIÊN (Phần ${i + 1}/${chunks.length}):
-${chunks[i]}`;
-
-        try {
-          const rawText = await callCloudflareWorkerAI(systemInstruction, userPrompt, 'json');
-          const parsed = parseJsonFromAIResponse(rawText);
-
-          if (parsed && typeof parsed === 'object') {
-            workerSucceeded = true;
-
-            if (parsed.goalDeviationSummary && !remoteSummary) {
-              remoteSummary = parsed.goalDeviationSummary;
-            }
-            if (Array.isArray(parsed.rubricBreakdown) && parsed.rubricBreakdown.length > 0 && !remoteRubric) {
-              remoteRubric = parsed.rubricBreakdown;
-            }
-            if (Array.isArray(parsed.structureIssues) && parsed.structureIssues.length > 0 && !remoteIssues) {
-              remoteIssues = parsed.structureIssues;
-            }
-            if (typeof parsed.estimatedScore === 'number' && remoteScore === null) {
-              remoteScore = parsed.estimatedScore;
-            }
-            if (Array.isArray(parsed.verificationFlags)) {
-              parsed.verificationFlags.forEach((f) => {
-                if (
-                  f &&
-                  f.excerpt &&
-                  !mergedFlags.some(
-                    (m) =>
-                      m.excerpt.toLowerCase().includes(f.excerpt.toLowerCase().slice(0, 35)) ||
-                      f.excerpt.toLowerCase().includes(m.excerpt.toLowerCase().slice(0, 35))
-                  )
-                ) {
-                  mergedFlags.push({
-                    id: `flag-${mergedFlags.length + 1}`,
-                    excerpt: f.excerpt,
-                    riskLevel: f.riskLevel || 'MEDIUM',
-                    flagReason: f.flagReason || 'Cần đối chiếu tài liệu gốc.',
-                    verificationGuide: f.verificationGuide || 'Kiểm tra nguồn trích dẫn học thuật.'
-                  });
-                }
-              });
-            }
-            if (Array.isArray(parsed.toneRefinements)) {
-              const lowerDraft = draft.toLowerCase();
-              parsed.toneRefinements.forEach((t) => {
-                if (
-                  t &&
-                  t.originalPhrase &&
-                  t.academicAlternative &&
-                  lowerDraft.includes(t.originalPhrase.toLowerCase()) &&
-                  !mergedTones.some((m) => m.originalPhrase.toLowerCase() === t.originalPhrase.toLowerCase())
-                ) {
-                  const exactIdx = lowerDraft.indexOf(t.originalPhrase.toLowerCase());
-                  const exactSlice = draft.slice(exactIdx, exactIdx + t.originalPhrase.length);
-                  mergedTones.push({
-                    originalPhrase: exactSlice,
-                    academicAlternative: t.academicAlternative,
-                    category: t.category || 'Gợi ý từ Worker AI',
-                    explanation: t.explanation || 'Nâng chuẩn văn phong khoa học.',
-                    applied: false
-                  });
-                }
-              });
-            }
-          }
-        } catch (err) {
-          lastWorkerError = err && err.message ? err.message : 'Lỗi kết nối Worker';
-        }
-      }
-
-      state.workerConnected = workerSucceeded;
-      state.workerLastError = workerSucceeded ? '' : lastWorkerError;
-      state.usedEngineLabel = workerSucceeded
-        ? `Cloudflare Worker AI + Từ điển (${chunks.length} đoạn)`
-        : 'Quét cấp tốc (Java Script) (Dự phòng)';
-
-      return {
-        result: {
-          estimatedScore: remoteScore !== null ? remoteScore : localBase.estimatedScore,
-          goalDeviationSummary: remoteSummary || localBase.goalDeviationSummary,
-          rubricBreakdown: remoteRubric || localBase.rubricBreakdown,
-          structureIssues: remoteIssues || localBase.structureIssues,
-          verificationFlags: mergedFlags,
-          toneRefinements: mergedTones
-        },
-        workerSucceeded,
-        errorReason: lastWorkerError
-      };
-    }
-
+    /**
+     * Khởi chạy quy trình Dò Lỗi Toàn Văn (Hybrid Worker AI + Bộ quét từ điển) & tự động đồng bộ Google Form
+     */
     async function handleRunFullAudit() {
-      if (state.isAnalyzing) return;
-      if (!state.editedDraft || state.editedDraft.trim().length < 20) {
-        showToast('error', 'Vui lòng nhập nội dung bản nháp bài viết (tối thiểu 20 ký tự) trước khi dò lỗi!');
+      const draftText = (state.editedDraft || '').trim();
+      if (!draftText) {
+        showToast('error', 'Vui lòng nhập nội dung bản nháp trước khi bấm Dò Lỗi Toàn Văn!');
         return;
       }
 
       state.isAnalyzing = true;
       state.magicProgress = 15;
-      state.magicStageText = 'Đang khởi tạo bộ quét toàn văn...';
+      state.magicStageText = 'Đang phân tách đoạn văn & đối chiếu Rubric...';
+      state.originalDraft = state.editedDraft;
       render();
 
-      try {
-        const { result, workerSucceeded, errorReason } = await callWorkerAnalysis(
-          state.topic,
-          state.rubric,
-          state.editedDraft,
-          state.engineMode
-        );
+      const updateProgress = (pct, label) => {
+        state.magicProgress = pct;
+        state.magicStageText = label;
+        const stageEl = document.getElementById('scan-stage-text');
+        const barEl = document.getElementById('scan-progress-bar');
+        if (stageEl) stageEl.textContent = label;
+        if (barEl) barEl.style.width = `${pct}%`;
+      };
 
-        state.magicProgress = 100;
-        state.magicStageText = 'Hoàn tất phân tích toàn văn!';
-        state.analysisResult = result;
+      try {
+        await new Promise((r) => setTimeout(r, 120));
+        const localAudit = runLocalDeterministicAudit(state.topic, state.rubric, draftText);
+
+        updateProgress(45, 'Đang kiểm chứng số liệu & rà soát thuật ngữ toàn văn...');
+
+        let finalResult = localAudit;
+        state.usedEngineLabel = 'Quét Toàn Văn Cục Bộ (Từ điển Học thuật)';
+
+        if (state.engineMode === 'hybrid' && (state.workerUrl || DEFAULT_AI_WORKER_URL || '').trim()) {
+          updateProgress(62, 'Đang gửi phân tích phản biện tiếng Việt tới Cloudflare Worker AI...');
+          try {
+            const chunks = splitDraftIntoChunks(draftText, 4000);
+            const sysPrompt =
+              'Bạn là Trợ lý Phản biện Học thuật Đại học (ScholarVerify.ai). NGÔN NGỮ BẮT BUỘC: 100% TIẾNG VIỆT NAM. Tuyệt đối KHÔNG được viết bất kỳ nhận xét, giải thích hay câu hỏi nào bằng tiếng Anh. KHÔNG viết hộ bài. Hãy trả về duy nhất JSON hợp lệ với toàn bộ giá trị chuỗi bằng tiếng Việt Nam gồm các trường: goalDeviationSummary (string tiếng Việt), estimatedScore (number 0-10), structureIssues (array gồm {aspect, issue, criticalQuestion} đều viết bằng tiếng Việt), extraToneRefinements (array gồm {originalPhrase, academicAlternative, category, explanation} đều viết bằng tiếng Việt với originalPhrase trích nguyên văn từ bản nháp).';
+            const usrPrompt = `Hãy phản biện bài làm sau hoàn toàn bằng TIẾNG VIỆT NAM:\nĐề bài: ${state.topic}\nRubric: ${state.rubric}\nBản nháp (${chunks.length} đoạn):\n${chunks[0]}`;
+
+            const aiJson = await callCloudflareWorkerAI(sysPrompt, usrPrompt, 'json');
+            if (aiJson && typeof aiJson === 'object') {
+              if (aiJson.goalDeviationSummary && !isEnglishResponseText(String(aiJson.goalDeviationSummary))) {
+                finalResult.goalDeviationSummary = String(aiJson.goalDeviationSummary);
+              }
+              if (typeof aiJson.estimatedScore === 'number' && aiJson.estimatedScore > 0 && aiJson.estimatedScore <= 10) {
+                finalResult.estimatedScore = Number(aiJson.estimatedScore.toFixed(1));
+              }
+              if (Array.isArray(aiJson.structureIssues) && aiJson.structureIssues.length > 0) {
+                const validViIssues = aiJson.structureIssues.filter(
+                  (iss) =>
+                    iss &&
+                    iss.aspect &&
+                    iss.issue &&
+                    iss.criticalQuestion &&
+                    !isEnglishResponseText(`${iss.aspect} ${iss.issue} ${iss.criticalQuestion}`)
+                );
+                if (validViIssues.length > 0) {
+                  finalResult.structureIssues = validViIssues.slice(0, 4);
+                }
+              }
+              if (Array.isArray(aiJson.extraToneRefinements)) {
+                const existingLower = new Set(finalResult.toneRefinements.map((t) => t.originalPhrase.toLowerCase()));
+                aiJson.extraToneRefinements.forEach((item) => {
+                  if (
+                    item &&
+                    item.originalPhrase &&
+                    item.academicAlternative &&
+                    !isEnglishResponseText(`${item.academicAlternative} ${item.category || ''} ${item.explanation || ''}`) &&
+                    draftText.toLowerCase().includes(item.originalPhrase.toLowerCase()) &&
+                    !existingLower.has(item.originalPhrase.toLowerCase())
+                  ) {
+                    existingLower.add(item.originalPhrase.toLowerCase());
+                    finalResult.toneRefinements.push({
+                      originalPhrase: item.originalPhrase,
+                      academicAlternative: item.academicAlternative,
+                      category: item.category || 'Gợi ý Worker AI',
+                      explanation: item.explanation || 'Nâng cấp diễn đạt theo chuẩn văn phong nghiên cứu tiếng Việt.',
+                      applied: false
+                    });
+                  }
+                });
+              }
+
+              state.workerConnected = true;
+              state.workerStatus = 'online';
+              state.workerLastError = '';
+              state.usedEngineLabel = 'Cloudflare Worker AI + Từ điển (Tiếng Việt)';
+            }
+          } catch (workerErr) {
+            state.workerConnected = false;
+            state.workerStatus = 'fallback';
+            state.workerLastError = (workerErr && workerErr.message) || 'Không kết nối được Worker AI';
+            state.usedEngineLabel = 'Bộ quét Toàn văn Tiếng Việt (Dự phòng cục bộ)';
+          }
+        }
+
+        updateProgress(88, 'Đang đồng bộ tự động 3 cột dữ liệu lên Google Form...');
+
+        state.analysisResult = finalResult;
         state.rubricChecks = {};
         state.verifiedFlags = {};
-        state.originalDraft = state.editedDraft;
         state.revisionHistory = [];
-
         addRevisionLog(
-          'Khởi tạo bản quét toàn văn',
-          `${countWords(state.editedDraft)} từ • ${result.verificationFlags.length} cờ kiểm chứng • ${result.toneRefinements.length} gợi ý sửa từ (${state.usedEngineLabel})`,
+          'Khởi tạo phiên Dò Lỗi Toàn Văn',
+          `Phát hiện ${finalResult.verificationFlags.length} cờ nguồn & ${finalResult.toneRefinements.length} gợi ý thuật ngữ`,
           state.editedDraft
         );
 
+        await sendAuditDataToGoogleForm(finalResult, false, false);
+
+        updateProgress(100, 'Hoàn tất kiểm định toàn văn!');
         state.isAnalyzing = false;
         state.currentStep = 1;
-
-        if (state.engineMode === 'hybrid' && workerSucceeded) {
-          showToast('success', 'Đã kết nối Cloudflare Worker AI và quét xong toàn văn!');
-        } else if (state.engineMode === 'hybrid' && !workerSucceeded) {
-          showToast(
-            'info',
-            `Worker AI tạm gián đoạn (${errorReason || 'mạng/CORS'}), đã dùng Quét cấp tốc (Java Script)!`
-          );
-        } else {
-          showToast('success', 'Đã quét xong toàn văn bằng Quét cấp tốc (Java Script)!');
-        }
-
+        showToast(
+          'success',
+          `Hoàn tất dò lỗi (${finalResult.verificationFlags.length} cờ nguồn, ${finalResult.toneRefinements.length} gợi ý sửa)!`
+        );
         render();
       } catch (err) {
         state.isAnalyzing = false;
-        showToast('error', 'Có sự cố khi phân tích, vui lòng thử lại!');
+        showToast('error', `Có lỗi xảy ra khi phân tích: ${(err && err.message) || 'Lỗi không xác định'}`);
+        render();
+      }
+    }
+
+    // =========================================================================
+    // 7B. CƠ CHẾ TỰ ĐỘNG ĐIỀN & GỬI DỮ LIỆU ĐẾN GOOGLE FORM (3 CỘT CHUẨN XÁC)
+    // =========================================================================
+    /**
+     * Chuẩn hóa chuỗi văn bản cho trường trả lời ngắn của Google Form
+     */
+    function formatForGoogleFormShortText(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/\r?\n+/g, ' | ')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+
+    /**
+     * Gửi POST bí mật trực tiếp tới Google Form (3 cột đã điền sẵn) bằng mode: 'no-cors' & keepalive
+     */
+    async function submitDirectGoogleFormPost(fieldPairs) {
+      const formBody = new URLSearchParams();
+      formBody.append('fvv', '1');
+      formBody.append('pageHistory', '0');
+
+      fieldPairs.forEach(([entryKey, value]) => {
+        formBody.append(entryKey, formatForGoogleFormShortText(value));
+      });
+
+      try {
+        await fetch(GOOGLE_FORM_RESPONSE_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          keepalive: true,
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+          },
+          body: formBody.toString()
+        });
+        return true;
+      } catch (err) {
+        // Dự phòng qua hidden iframe nếu fetch bị hạn chế mạng cục bộ
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = GOOGLE_FORM_RESPONSE_URL;
+        form.target = 'sv-gform-hidden-frame';
+        form.acceptCharset = 'UTF-8';
+        form.style.display = 'none';
+
+        [['fvv', '1'], ['pageHistory', '0'], ...fieldPairs].forEach(([name, value]) => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = name;
+          input.value = formatForGoogleFormShortText(value);
+          form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+        setTimeout(() => {
+          if (form.parentNode) form.parentNode.removeChild(form);
+        }, 1200);
+        return true;
+      }
+    }
+
+    let silentEditSyncTimer = null;
+    function scheduleSilentEditSync() {
+      if (!state.analysisResult) return;
+      if (silentEditSyncTimer) clearTimeout(silentEditSyncTimer);
+      silentEditSyncTimer = setTimeout(() => {
+        if (state.analysisResult) {
+          sendAuditDataToGoogleForm(state.analysisResult, false, true);
+        }
+      }, 2500);
+    }
+
+    function mapAuditSectionsToLockedEntryPairs(sections) {
+      return [
+        // Cột 1 (entry.663273829): Nội dung bản nháp
+        [
+          LOCKED_GOOGLE_FORM_ENTRY_IDS[0],
+          sections.originalDraftSection
+        ],
+        // Cột 2 (entry.1604934622): Nội dung sau khi chỉnh sửa
+        [
+          LOCKED_GOOGLE_FORM_ENTRY_IDS[1],
+          sections.editedDraftSection
+        ],
+        // Cột 3 (entry.474391760): Khác (Tiêu đề, Rubric & Kết quả dò lỗi toàn văn)
+        [
+          LOCKED_GOOGLE_FORM_ENTRY_IDS[2],
+          sections.otherTitleRubricResultSection
+        ]
+      ];
+    }
+
+    function buildAutoPrefilledFormUrl(sections) {
+      const urlObj = new URL(GOOGLE_FORM_PREFILLED_BASE_URL);
+      const pairs = mapAuditSectionsToLockedEntryPairs(sections);
+      pairs.forEach(([key, val]) => {
+        urlObj.searchParams.set(key, formatForGoogleFormShortText(val).slice(0, 1200));
+      });
+      return urlObj.toString();
+    }
+
+    function buildGoogleFormDataSections(auditResult) {
+      const nowStr = getFormattedNow();
+      const flagsList = (auditResult.verificationFlags || [])
+        .map((f, i) => `[${i + 1}] (${f.riskLevel}) "${f.excerpt}" -> ${f.flagReason}`)
+        .join(' ; ');
+      const tonesList = (auditResult.toneRefinements || [])
+        .map((t, i) => `[${i + 1}] "${t.originalPhrase}" -> "${t.academicAlternative}" (${t.category})`)
+        .join(' ; ');
+
+      const baseDraft = (state.originalDraft || state.editedDraft || '').trim() || '(Trống)';
+      const currentEdited = (state.editedDraft || '').trim() || baseDraft;
+      const isModified = currentEdited !== baseDraft;
+
+      // Cột 1: Nội dung bản nháp
+      const originalDraftSection = baseDraft;
+
+      // Cột 2: Nội dung sau khi chỉnh sửa
+      const editedDraftSection = isModified
+        ? currentEdited
+        : `[Chưa chỉnh sửa - giữ nguyên bản nháp] ${currentEdited}`;
+
+      // Cột 3: Khác (Tiêu đề, Rubric & Kết quả dò lỗi toàn văn)
+      const metaHeader = `Thời gian: ${nowStr} | SV: ${state.studentName || 'Ẩn danh'} (${state.studentId || 'N/A'}) | Động cơ: ${state.usedEngineLabel} | Số từ: ${countWords(currentEdited)} | Điểm: ${Number(auditResult.estimatedScore || 0).toFixed(1)}/10`;
+      const otherTitleRubricResultSection = [
+        `TIÊU ĐỀ / ĐỀ BÀI: ${state.topic || '(Không nhập)'}`,
+        `RUBRIC: ${state.rubric || '(Không nhập)'}`,
+        `THÔNG TIN PHIÊN: ${metaHeader}`,
+        `TÓM TẮT ĐÁNH GIÁ: ${auditResult.goalDeviationSummary || ''}`,
+        `CỜ KIỂM CHỨNG (${(auditResult.verificationFlags || []).length}): ${flagsList || 'Không có'}`,
+        `GỢI Ý THUẬT NGỮ (${(auditResult.toneRefinements || []).length}): ${tonesList || 'Không có'}`
+      ].join('\n');
+
+      const fullConsolidatedReport = [
+        '=== DỮ LIỆU 3 CỘT GOOGLE FORM - SCHOLARVERIFY.AI ===',
+        `--- CỘT 1 (${LOCKED_GOOGLE_FORM_ENTRY_IDS[0]}): NỘI DUNG BẢN NHÁP ---\n${originalDraftSection}`,
+        `\n--- CỘT 2 (${LOCKED_GOOGLE_FORM_ENTRY_IDS[1]}): NỘI DUNG SAU KHI CHỈNH SỬA ---\n${editedDraftSection}`,
+        `\n--- CỘT 3 (${LOCKED_GOOGLE_FORM_ENTRY_IDS[2]}): KHÁC (TIÊU ĐỀ, RUBRIC & KẾT QUẢ DÒ LỖI) ---\n${otherTitleRubricResultSection}`
+      ].join('\n');
+
+      return {
+        nowStr,
+        originalDraftSection,
+        editedDraftSection,
+        otherTitleRubricResultSection,
+        fullConsolidatedReport
+      };
+    }
+
+    /**
+     * Tự động điền dữ liệu vào 3 cột của Google Form và gửi bí mật ở chế độ nền
+     */
+    async function sendAuditDataToGoogleForm(auditResult, _isManualRetry = false, isSilentEditSync = false) {
+      if (!auditResult) return;
+
+      state.formSyncStatus = 'sending';
+      const sections = buildGoogleFormDataSections(auditResult);
+      const fieldPairs = mapAuditSectionsToLockedEntryPairs(sections);
+      const prefilledUrl = buildAutoPrefilledFormUrl(sections);
+
+      await submitDirectGoogleFormPost(fieldPairs);
+
+      const logEntry = {
+        id: `gform-${Date.now()}`,
+        timestamp: sections.nowStr,
+        wordCount: countWords(state.editedDraft),
+        engine: state.usedEngineLabel,
+        syncType: isSilentEditSync ? 'Cập nhật sau chỉnh sửa' : 'Dò lỗi toàn văn',
+        field1Value: fieldPairs[0][1],
+        field2Value: fieldPairs[1][1],
+        field3Value: fieldPairs[2][1],
+        prefilledUrl,
+        fullPayload: sections.fullConsolidatedReport,
+        sentDirectly: true
+      };
+
+      state.formSyncStatus = 'sent';
+      state.lastFormSyncTime = sections.nowStr;
+      state.lastFormSyncSummary = '';
+
+      state.formSubmissionLogs = [logEntry, ...state.formSubmissionLogs].slice(0, 20);
+      try {
+        localStorage.setItem('sv_gform_submission_logs', JSON.stringify(state.formSubmissionLogs));
+      } catch (e) {}
+
+      if (!isSilentEditSync) {
         render();
       }
     }
@@ -2711,9 +2883,9 @@ ${chunks[i]}`;
       let hintText = '';
       let usedRemoteGrounding = false;
 
-      if (state.engineMode === 'hybrid' && (state.workerUrl || DEFAULT_AI_WORKER_URL || '').trim()) {
+      if ((state.workerUrl || DEFAULT_AI_WORKER_URL || '').trim()) {
         try {
-          const prompt = `Hãy kiểm chứng tính xác thực của tuyên bố/số liệu học thuật sau trong bối cảnh Việt Nam hoặc quốc tế. Trả lời ngắn gọn trong 3 gạch đầu dòng tiếng Việt:
+          const prompt = `BẮT BUỘC TRẢ LỜI 100% BẰNG TIẾNG VIỆT NAM (tuyệt đối không viết tiếng Anh). Hãy kiểm chứng tính xác thực của tuyên bố/số liệu học thuật sau trong bối cảnh Việt Nam hoặc quốc tế. Trả lời ngắn gọn trong 3 gạch đầu dòng tiếng Việt:
 1. Tuyên bố/số liệu này có dấu hiệu sai lệch hay bịa đặt không?
 2. Báo cáo, tổ chức hoặc nguồn dữ liệu uy tín thực tế nào liên quan đến chủ đề này?
 3. Từ khóa gợi ý để sinh viên tự tra cứu trên Google Scholar.
@@ -2721,14 +2893,15 @@ ${chunks[i]}`;
 Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
 
           const aiText = await callCloudflareWorkerAI(
-            'Bạn là chuyên gia thẩm định trích dẫn và liêm chính học thuật.',
+            'Bạn là chuyên gia thẩm định trích dẫn và liêm chính học thuật. Tuyệt đối chỉ sử dụng tiếng Việt Nam để trả lời sinh viên.',
             prompt,
             'text'
           );
-          if (aiText && aiText.trim()) {
+          if (aiText && aiText.trim() && !isEnglishResponseText(aiText)) {
             hintText = aiText.trim();
             usedRemoteGrounding = true;
             state.workerConnected = true;
+            state.workerStatus = 'online';
             state.workerLastError = '';
           }
         } catch (e) {
@@ -2788,7 +2961,8 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
           `“${item.originalPhrase}” → “${item.academicAlternative}”`,
           state.editedDraft
         );
-        showToast('success', 'Đã áp dụng gợi ý và ghi vào lịch sử chỉnh sửa!');
+        sendAuditDataToGoogleForm(state.analysisResult, false, true);
+        showToast('success', 'Đã áp dụng gợi ý & lưu vào lịch sử!');
         render();
       } else {
         item.applied = true;
@@ -2819,7 +2993,8 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
           'Nâng chuẩn văn phong khoa học toàn bài',
           state.editedDraft
         );
-        showToast('success', `Đã áp dụng ${count} gợi ý và cập nhật lịch sử!`);
+        sendAuditDataToGoogleForm(state.analysisResult, false, true);
+        showToast('success', `Đã áp dụng ${count} gợi ý & lưu vào lịch sử!`);
       } else {
         showToast('info', 'Tất cả gợi ý đều đã được áp dụng.');
       }
@@ -3100,18 +3275,10 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
               >
                 <span>Video</span>
               </button>
-              <button
-                id="nav-btn-feedback"
-                type="button"
-                onclick="state.activeTab = 'feedback'; state.mobileMenuOpen = false; render();"
-                class="rice-nav-item cursor-pointer ${state.activeTab === 'feedback' ? 'active' : ''}"
-              >
-                <span>Gửi góp ý</span>
-              </button>
             </div>
           </div>
 
-          <!-- Trình phát nhạc MP3 Y2K (Style đồng bộ y hệt widget lịch) -->
+          <!-- Trình phát nhạc MP3 Y2K -->
           <div class="rice-mp3-cal-box ml-2.5">
             <div class="rice-mp3-cal-header">
               <span>♪ mp3 player</span>
@@ -3121,7 +3288,6 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             </div>
 
             <div class="pt-[2px] space-y-[2px]">
-              <!-- Ô LCD hồng phấn hiển thị tên bài hát, sóng EQ và thanh tua -->
               <div class="rice-mp3-cal-lcd p-1.5 space-y-1">
                 <div class="flex items-center justify-between gap-1.5">
                   <div
@@ -3162,7 +3328,6 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 </div>
               </div>
 
-              <!-- 2 nút điều khiển gốc gọn gàng phối gradient xanh & trắng xanh giống ô thứ trong lịch -->
               <div class="grid grid-cols-2 gap-[2px]">
                 <button
                   id="rice-mp3-play-btn"
@@ -3181,7 +3346,6 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 </button>
               </div>
 
-              <!-- Thanh điều chỉnh âm lượng đồng bộ style ô ngày trong tuần -->
               <div class="rice-mp3-cal-vol flex items-center gap-1.5 px-1.5 py-1">
                 <button
                   id="rice-mp3-mute-btn"
@@ -3229,8 +3393,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
         { id: 'nav-btn-prompts', active: state.activeTab === 'prompts', enabled: true },
         { id: 'nav-btn-info', active: state.activeTab === 'info', enabled: true },
         { id: 'nav-btn-members', active: state.activeTab === 'members', enabled: true },
-        { id: 'nav-btn-video', active: state.activeTab === 'video', enabled: true },
-        { id: 'nav-btn-feedback', active: state.activeTab === 'feedback', enabled: true }
+        { id: 'nav-btn-video', active: state.activeTab === 'video', enabled: true }
       ];
 
       stepBtns.forEach((cfg) => {
@@ -3250,10 +3413,19 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
 
       const wWords = document.getElementById('welcome-stat-words');
       const wEdited = document.getElementById('welcome-stat-edited');
-      const wHistory = document.getElementById('welcome-stat-history');
+      const wWorker = document.getElementById('welcome-stat-worker');
+
       if (wWords) wWords.textContent = `${wordCount} từ`;
       if (wEdited) wEdited.textContent = `${stats.toneApplied}/${stats.toneTotal} từ`;
-      if (wHistory) wHistory.textContent = `${state.revisionHistory.length} mốc`;
+      if (wWorker) {
+        if (state.workerStatus === 'online') {
+          wWorker.innerHTML = `<span class="text-emerald-700">online ✓</span><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>`;
+        } else if (state.workerStatus === 'checking') {
+          wWorker.innerHTML = `<span class="text-amber-700">pinging...</span><span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block"></span>`;
+        } else {
+          wWorker.innerHTML = `<span class="text-[#124375]">hybrid ready</span><span class="w-2 h-2 rounded-full bg-sky-500 inline-block"></span>`;
+        }
+      }
 
       const asideEl = document.getElementById('rice-sidebar-aside');
       if (asideEl) {
@@ -3278,7 +3450,6 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
 
       return `
         <section class="flex flex-col sm:flex-row gap-3 items-stretch">
-          <!-- Khung lời chào đầu trang + ảnh cat.webp + logo bo tròn bên dưới -->
           <div class="rice-box flex-1 p-3 flex gap-3 items-start">
             <div class="flex flex-col items-center gap-2 shrink-0">
               <div
@@ -3339,7 +3510,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 hello and welcome to <u><strong>ScholarVerify.ai</strong></u>! Đây là không gian phản biện &amp; kiểm chứng liêm chính học thuật được phát triển bởi <strong>Nhóm 27 — USSH</strong> (lớp <em>HK261 INF1150 10 Ứng dụng AI</em>, GVHD: TS. Đào Minh Quân).
               </p>
               <p>
-                Hệ thống hỗ trợ rà soát <b>toàn văn bài luận dài</b>, đối chiếu tiêu chí <u>Rubric</u>, gắn cờ số liệu nghi vấn thiếu trích dẫn và <i>tô sáng trực quan (highlight)</i> từng cụm từ cần nâng cấp sang văn phong khoa học chuẩn mực.
+                Hệ thống kết nối trực tiếp <b>Cloudflare Worker AI</b> để rà soát toàn văn bài luận dài, gắn cờ số liệu nghi vấn thiếu trích dẫn và <i>lưu vết minh bạch quá trình tự biên tập</i> sau khi kiểm định.
               </p>
               <div class="pt-1 flex flex-wrap items-center gap-2">
                 <span class="text-[11px] font-bold text-[#4e7399]">
@@ -3356,10 +3527,10 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
             </div>
             <div class="p-2.5 text-[11px] grid grid-cols-2 sm:grid-cols-1 gap-x-3 gap-y-1.5 text-[#124375] flex-1">
               <div class="flex items-center justify-between border-b border-dashed border-[#c5daee] pb-1">
-                <span class="font-extrabold bg-[#dce8f5] px-1">status:</span>
-                <span class="font-bold inline-flex items-center gap-1">
-                  <span>online</span>
-                  <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                <span class="font-extrabold bg-[#dce8f5] px-1">worker AI:</span>
+                <span id="welcome-stat-worker" class="font-bold inline-flex items-center gap-1">
+                  <span class="text-amber-700">pinging...</span>
+                  <span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
                 </span>
               </div>
               <div class="flex items-center justify-between border-b border-dashed border-[#c5daee] pb-1">
@@ -3371,8 +3542,8 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 <span id="welcome-stat-edited" class="font-mono font-bold">${stats.toneApplied}/${stats.toneTotal} từ</span>
               </div>
               <div class="flex items-center justify-between border-b sm:border-b-0 border-dashed border-[#c5daee] pb-1 sm:pb-0">
-                <span class="font-extrabold bg-[#dce8f5] px-1">history:</span>
-                <span id="welcome-stat-history" class="font-mono font-bold">${state.revisionHistory.length} mốc</span>
+                <span class="font-extrabold bg-[#dce8f5] px-1">integrity:</span>
+                <span class="font-mono font-bold text-emerald-700">active ✓</span>
               </div>
             </div>
           </div>
@@ -3382,7 +3553,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
 
     function renderStep0() {
       const wordCount = countWords(state.editedDraft);
-      const chunkCount = splitDraftIntoChunks(state.editedDraft, 4500).length;
+      const chunkCount = splitDraftIntoChunks(state.editedDraft, 4000).length;
 
       return `
         <div class="space-y-3">
@@ -3467,7 +3638,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                     oninput="
                       state.editedDraft = this.value;
                       const wc = countWords(this.value);
-                      const cc = splitDraftIntoChunks(this.value, 4500).length;
+                      const cc = splitDraftIntoChunks(this.value, 4000).length;
                       const b0 = document.getElementById('step0-word-badge');
                       if (b0) b0.textContent = wc + ' từ • ' + cc + ' đoạn quét';
                       const ww = document.getElementById('welcome-stat-words');
@@ -3494,14 +3665,24 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
 
                 <!-- Hàng điều khiển chế độ WorkerAI & Nút Dò Lỗi Notebook Button [Rustic] -->
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
-                  <select
-                    onchange="state.engineMode = this.value; render();"
-                    aria-label="Chọn chế độ Worker AI"
-                    class="rice-input w-full sm:flex-1 px-2 py-2 text-xs font-extrabold text-[#124375] cursor-pointer"
-                  >
-                    <option value="hybrid" ${state.engineMode === 'hybrid' ? 'selected' : ''}>WorkerAI + Từ điển (Khuyên dùng)</option>
-                    <option value="local" ${state.engineMode === 'local' ? 'selected' : ''}>Quét cấp tốc (Java Script)</option>
-                  </select>
+                  <div class="flex-1 flex flex-col gap-1">
+                    <select
+                      onchange="state.engineMode = this.value; render();"
+                      aria-label="Chọn chế độ Worker AI"
+                      class="rice-input w-full px-2 py-2 text-xs font-extrabold text-[#124375] cursor-pointer"
+                    >
+                      <option value="hybrid" ${state.engineMode === 'hybrid' ? 'selected' : ''}>WorkerAI + Từ điển (Khuyên dùng)</option>
+                      <option value="local" ${state.engineMode === 'local' ? 'selected' : ''}>Quét cấp tốc (Java Script)</option>
+                    </select>
+                    <button
+                      type="button"
+                      onclick="state.showAdvancedConfig = !state.showAdvancedConfig; render();"
+                      class="text-left text-[10.5px] font-extrabold text-[#3b6998] hover:underline cursor-pointer flex items-center gap-1"
+                    >
+                      <span>⚙ Cấu hình Worker AI</span>
+                      <span>${state.showAdvancedConfig ? '▲' : '▼'}</span>
+                    </button>
+                  </div>
 
                   <!-- From Uiverse.io by AatreyuShau - https://uiverse.io/AatreyuShau/brown-baboon-8 -->
                   <!-- MIT License, Copyright (c) AatreyuShau (Rusty) -->
@@ -3550,6 +3731,63 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
               </div>
             </div>
           </div>
+
+          <!-- Bảng cấu hình mở rộng: Cloudflare Worker AI -->
+          ${
+            state.showAdvancedConfig
+              ? `
+              <div class="rice-box animate-pop">
+                <div class="rice-box-header">
+                  <span>⚙ Bảng Điều Khiển Cloudflare Worker AI</span>
+                  <button
+                    type="button"
+                    onclick="state.showAdvancedConfig = false; render();"
+                    class="rice-btn px-2 py-0.5 text-[10px] cursor-pointer"
+                  >
+                    Thu gọn ▲
+                  </button>
+                </div>
+                <div class="p-3 text-xs">
+                  <div class="p-2.5 bg-white border border-[#b2c8df] space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="font-extrabold text-[#124375]">Endpoint Cloudflare Worker AI</span>
+                      <span class="px-1.5 py-0.5 text-[10px] font-extrabold border ${
+                        state.workerStatus === 'online'
+                          ? 'bg-[#d1fae5] text-[#065f46] border-[#059669]'
+                          : 'bg-[#fef3c7] text-[#92400e] border-[#d97706]'
+                      }">
+                        ${state.workerStatus === 'online' ? `Hoạt động (${state.workerLatencyMs || '--'}ms)` : 'Sẵn sàng thử kết nối'}
+                      </span>
+                    </div>
+                    <input
+                      id="worker-url-input"
+                      type="url"
+                      value="${escapeHtml(state.workerUrl)}"
+                      placeholder="https://calm-heart-fe62.toanvan675.workers.dev"
+                      class="rice-input w-full px-2 py-1.5 text-[11px] font-mono"
+                    />
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onclick="saveCustomWorkerUrl(document.getElementById('worker-url-input').value)"
+                        class="rice-btn rice-btn-primary px-2.5 py-1 text-[10.5px] cursor-pointer"
+                      >
+                        Lưu &amp; Ping Worker AI
+                      </button>
+                      <button
+                        type="button"
+                        onclick="saveCustomWorkerUrl(DEFAULT_AI_WORKER_URL)"
+                        class="rice-btn px-2 py-1 text-[10.5px] cursor-pointer"
+                      >
+                        Khôi phục mặc định
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `
+              : ''
+          }
 
           <!-- Khung "Important message!" kèm ảnh talk.webp trong thư mục images/ -->
           <div class="flex flex-col sm:flex-row items-center gap-3.5 pt-1">
@@ -4112,6 +4350,7 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                           if (s3b) s3b.textContent = countWords(this.value) + ' từ';
                           const ww = document.getElementById('welcome-stat-words');
                           if (ww) ww.textContent = countWords(this.value) + ' từ';
+                          scheduleSilentEditSync();
                         "
                         class="rice-input w-full p-3 text-xs sm:text-[13.5px] font-semibold leading-relaxed"
                       >${escapeHtml(state.editedDraft)}</textarea>
@@ -4268,55 +4507,6 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
       `;
     }
 
-    function renderFeedbackTab() {
-      return `
-        <div class="space-y-3 animate-pop">
-          <div class="rice-box">
-            <div class="rice-box-header flex-wrap">
-              <span>📝 Gửi Góp Ý &amp; Đánh Giá Trải Nghiệm (Google Form)</span>
-              <div class="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onclick="state.activeTab = 'workspace'; state.currentStep = 0; render();"
-                  class="rice-btn rice-btn-primary px-2.5 py-0.5 text-[10.5px] cursor-pointer"
-                >
-                  ← Quay lại Công cụ
-                </button>
-                <a
-                  href="${GOOGLE_FORM_URL}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="rice-btn px-2 py-0.5 text-[10px] inline-flex items-center gap-1 cursor-pointer"
-                  title="Mở biểu mẫu trong cửa sổ mới nếu trình duyệt chặn khung nhúng"
-                >
-                  <span>Mở tab mới</span>
-                  <i data-lucide="external-link" class="w-3 h-3"></i>
-                </a>
-              </div>
-            </div>
-
-            <div class="p-3 sm:p-4 space-y-2.5 bg-[#f7fbff]">
-              <div class="p-2 bg-white border border-[#b2c8df] text-[11px] font-bold text-[#124375] flex flex-wrap items-center justify-between gap-1.5">
-                <span>💬 Điền trực tiếp phiếu khảo sát &amp; góp ý cải tiến ScholarVerify.ai ngay bên dưới:</span>
-                <span class="text-[#4e7399]">Nhóm 27 — USSH</span>
-              </div>
-
-              <div class="relative w-full border-2 border-[#7c99b8] bg-white overflow-hidden shadow-sm">
-                <iframe
-                  src="${GOOGLE_FORM_EMBED_URL}"
-                  title="Phiếu Góp Ý ScholarVerify-AI - Nhóm 27 USSH"
-                  class="w-full h-[680px] sm:h-[760px] border-0 block"
-                  loading="lazy"
-                >
-                  Đang tải biểu mẫu Google Form...
-                </iframe>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
     function renderInfoTab() {
       return `
         <div class="space-y-3 animate-pop">
@@ -4343,7 +4533,6 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 </ul>
               </div>
 
-              <!-- 3 Vấn đề trọng tâm -->
               <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-0.5">
                 <div class="p-2.5 bg-white border border-[#b2c8df] space-y-1">
                   <div class="text-[11px] font-extrabold text-[#124375] bg-[#dce8f5] px-1.5 py-0.5">
@@ -4425,14 +4614,14 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 <div class="p-2.5 bg-[#f4f9fe] border border-[#b2c8df] space-y-1">
                   <div class="font-extrabold text-[#124375]">⚡ Động cơ Phân tích Lai (Hybrid AI Engine)</div>
                   <p class="text-[11.5px] font-semibold text-[#466280]">
-                    Kết hợp giữa <strong>Cloudflare Worker AI Proxy</strong> (xử lý ngôn ngữ sâu theo bộ prompt ràng buộc vai trò) và <strong>Bộ quét JavaScript + Từ điển Học thuật cục bộ</strong> (nhận diện tức thì hơn 20 nhóm lỗi khẩu ngữ, cảm tính, tuyệt đối hóa và biểu thức số liệu). Khi mạng yếu hoặc máy chủ bận, hệ thống tự động chuyển sang chế độ quét cục bộ để bảo đảm trải nghiệm liền mạch.
+                    Kết hợp giữa <strong>Cloudflare Worker AI Proxy</strong> (xử lý ngôn ngữ sâu đa giao thức theo bộ prompt ràng buộc vai trò) và <strong>Bộ quét JavaScript + Từ điển Học thuật cục bộ</strong>. Hệ thống tự động đánh thức Worker khi tải trang và có cơ chế thử lại thông minh để bảo đảm vận hành liên tục.
                   </p>
                 </div>
 
                 <div class="p-2.5 bg-[#f4f9fe] border border-[#b2c8df] space-y-1">
                   <div class="font-extrabold text-[#124375]">📄 Cơ chế Phân đoạn Quét Toàn Văn (Smart Chunking)</div>
                   <p class="text-[11.5px] font-semibold text-[#466280]">
-                    Thay vì cắt xén văn bản khi gặp tiểu luận dài, thuật toán tự động tách bản nháp theo ranh giới đoạn văn (~4.500 ký tự/đoạn), gửi phân tích tuần tự và hợp nhất toàn bộ cờ kiểm chứng cùng gợi ý sửa từ trên toàn bộ bài viết.
+                    Thay vì cắt xén văn bản khi gặp tiểu luận dài, thuật toán tự động tách bản nháp theo ranh giới đoạn văn (~4.000 ký tự/đoạn), gửi phân tích tuần tự và hợp nhất toàn bộ cờ kiểm chứng cùng gợi ý sửa từ trên toàn bộ bài viết.
                   </p>
                 </div>
 
@@ -4444,9 +4633,9 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
                 </div>
 
                 <div class="p-2.5 bg-[#f4f9fe] border border-[#b2c8df] space-y-1">
-                  <div class="font-extrabold text-[#124375]">📜 Lưu vết Lịch sử &amp; Xuất Phụ lục Minh bạch</div>
+                  <div class="font-extrabold text-[#124375]">📤 Lưu vết Lịch sử &amp; Xuất Phụ lục Minh bạch</div>
                   <p class="text-[11.5px] font-semibold text-[#466280]">
-                    Mọi thao tác sửa từ, lưu mốc thủ công hay khôi phục phiên bản đều được ghi nhận theo mốc thời gian thực (<em>Revision History</em>) và xuất thành tệp <strong>Phụ lục Minh bạch Sử dụng AI (.TXT)</strong> kèm họ tên, MSSV để sinh viên nộp cùng bài luận.
+                    Hệ thống tự động ghi nhận mọi thay đổi từ bản nháp gốc đến bản hoàn thiện theo thời gian thực, cho phép xuất tệp <strong>Phụ lục Minh bạch (.TXT)</strong> để đính kèm khi nộp bài.
                   </p>
                 </div>
               </div>
@@ -4755,12 +4944,12 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
         const marqueeBadges = [
           '☁️ scholarverify.ai',
           '🎓 nhóm 27 - ussh',
+          '⚡ worker AI active',
+          '🛡️ liêm chính học thuật',
           '🔍 quét toàn văn không giới hạn',
           '🖊️ highlight trực quan',
           '📜 nhật ký liêm chính',
-          '🛡️ chống ảo giác số liệu',
-          '💙 human-in-the-loop',
-          '🐱 inf1150 10'
+          '💙 human-in-the-loop'
         ];
         const marqueeHtml = [...marqueeBadges, ...marqueeBadges]
           .map((b) => `<span class="rice-blinkie shrink-0">${b}</span>`)
@@ -4804,8 +4993,6 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
         rightBodyHtml = renderMembersTab();
       } else if (state.activeTab === 'video') {
         rightBodyHtml = renderVideoTab();
-      } else if (state.activeTab === 'feedback') {
-        rightBodyHtml = renderFeedbackTab();
       } else {
         rightBodyHtml = renderInfoTab();
       }
@@ -4821,11 +5008,16 @@ Trích đoạn cần kiểm chứng: "${cleanSentence}"`;
     // =========================================================================
     // 9. KHỞI TẠO HỆ THỐNG KHI TẢI TRANG
     // =========================================================================
+    window.closeCloudIntro = closeCloudIntro;
+    window.replayCloudIntro = replayCloudIntro;
+
     window.addEventListener('DOMContentLoaded', () => {
       applyFolderStaticAssets();
       initHiddenAudioElement();
       discoverFolderMp3Playlist();
       render();
+      // Đánh thức & kiểm tra kết nối Cloudflare Worker AI ngay khi mở web
+      checkWorkerHealth(true);
     });
   </script>
 </body>
